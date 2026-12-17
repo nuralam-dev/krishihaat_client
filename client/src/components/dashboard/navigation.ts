@@ -9,7 +9,7 @@ export const dashboardNavigation = {
   operator: {
     label: "Operator",
     overviewHref: "/dashboard/operator",
-    links: [{ href: "/dashboard/operator", label: "Operator overview" }, { href: "/dashboard/profile", label: "Profile" }],
+    links: [{ href: "/dashboard/operator", label: "Operator overview" }, { href: "/dashboard/operator/my-harvests", label: "My harvests" }, { href: "/dashboard/profile", label: "Profile" }],
   },
   admin: {
     label: "Admin",

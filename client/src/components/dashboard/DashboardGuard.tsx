@@ -186,7 +186,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   // an authenticated backend endpoint that independently authorizes the caller.
   const profile = state.profile;
   const overviewHref = dashboardNavigation[profile.role].overviewHref;
-  const allowed = pathname === "/dashboard" || pathname === "/dashboard/profile" || pathname === overviewHref || pathname.startsWith(`${overviewHref}/`);
+  const allowed = pathname === "/dashboard" || pathname === "/dashboard/profile" || pathname === "/dashboard/operator/my-harvests" || pathname === overviewHref || pathname.startsWith(`${overviewHref}/`);
 
   return (
     <DashboardContext.Provider value={{ profile, logout, loggingOut, logoutError, refreshProfile }}>
