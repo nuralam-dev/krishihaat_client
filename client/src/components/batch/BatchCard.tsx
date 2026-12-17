@@ -7,6 +7,7 @@ import { ImageOff, MapPin } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { publicLinks } from "@/components/shared/navigation";
 import { getBatchAvailability } from "@/lib/batch-availability";
+import { approvedHarvestImage } from "@/lib/harvest-image";
 import type { Batch, BatchAvailability } from "@/types/batch";
 
 export type BatchCardProps = Batch & { referenceTime: number };
@@ -31,24 +32,7 @@ const statusStyles: Record<BatchAvailability, { label: string; className: string
 export function BatchImage({ src, cropName, sizes = "(min-width: 1280px) 384px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" }: { src: Batch["image"]; cropName: string; sizes?: string }) {
   const [hasError, setHasError] = useState(false);
   const localSrc = src && /^\/(?!\/)[^\\\s?#]+$/.test(src) ? src : null;
-  let imageSrc = localSrc;
-  if (src && !localSrc) {
-    try {
-      const url = new URL(src);
-      if (
-        url.protocol === "https:"
-        && url.hostname === "placehold.co"
-        && !url.port
-        && !url.username
-        && !url.password
-        && url.pathname === "/600x400/png"
-      ) {
-        imageSrc = url.toString();
-      }
-    } catch {
-      imageSrc = null;
-    }
-  }
+  const imageSrc = localSrc || (src ? approvedHarvestImage(src) : null);
 
   return (
     <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-muted">
