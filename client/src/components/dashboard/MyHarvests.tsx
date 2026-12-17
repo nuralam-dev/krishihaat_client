@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { getAccessToken } from "@/lib/auth-client";
+import { harvestResponseMessage } from "@/lib/harvest-response";
+import { deleteHarvest, harvestApiUrl } from "@/lib/harvest-api";
 import { BatchImage } from "@/components/batch/BatchCard";
 import { Button } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useDashboard } from "./DashboardGuard";
 
 const resultSchema = z.object({
   success: z.literal(true),
@@ -27,42 +31,85 @@ function Skeleton() {
 }
 
 export function MyHarvests() {
+  const { profile } = useDashboard();
   const search = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const queryString = search.toString();
+  const mutation = search.get("updated") || search.get("created");
+  const successMessage = mutation ? search.get("message") : null;
   const rawPage = search.get("page") ?? "1";
   const page = /^[1-9]\d*$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Number(rawPage) : 1;
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState<Result["data"][number] | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteSuccess, setDeleteSuccess] = useState("");
+  const deleteLock = useRef(false);
+  const canDelete = profile.role === "operator" && profile.isVerified;
+  const feedback = deleteSuccess || successMessage;
+  const successNotice = feedback && <p role="status" className="rounded-lg bg-secondary p-3 text-secondary-foreground">{feedback}</p>;
 
   useEffect(() => {
     const controller = new AbortController();
+    let recoveringPage = false;
     async function load() {
       setLoading(true);
       setError("");
       try {
         const token = await getAccessToken();
         if (controller.signal.aborted) return;
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || (process.env.NODE_ENV === "development" ? "http://localhost:5001" : undefined);
-        if (!baseUrl) throw new Error();
-        const base = new URL(baseUrl);
-        if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) throw new Error();
-        const response = await fetch(new URL(`/api/batches/my-batches?page=${page}&limit=9`, base), { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store", redirect: "error", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) });
-        if (!response.ok) throw new Error(response.status === 401 ? "Your session expired. Log in again." : response.status === 403 ? "This list is available to operator accounts only." : "Unable to load your harvests. Please try again.");
-        const parsed = resultSchema.safeParse(await response.json());
+        const response = await fetch(harvestApiUrl(`/api/batches/my-batches?page=${page}&limit=9`), { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, cache: "no-store", redirect: "error", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]) });
+        const body: unknown = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(harvestResponseMessage(body) || (response.status === 401 ? "Your session expired. Log in again." : response.status === 403 ? "This list is available to operator accounts only." : "Unable to load your harvests. Please try again."));
+        const parsed = resultSchema.safeParse(body);
         if (!parsed.success) throw new Error("The harvest service returned an invalid response.");
+        if (controller.signal.aborted) return;
+        const lastPage = Math.max(1, parsed.data.meta.totalPages);
+        if (parsed.data.data.length === 0 && page > lastPage) {
+          const params = new URLSearchParams(queryString);
+          params.set("page", String(lastPage));
+          recoveringPage = true;
+          router.replace(`${pathname}?${params}`);
+          return;
+        }
         if (!controller.signal.aborted) setResult(parsed.data);
       } catch (reason) {
         if (!controller.signal.aborted) setError(reason instanceof Error && reason.message ? reason.message : "Unable to connect to the harvest service.");
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && !recoveringPage) setLoading(false);
       }
     }
     void load();
     return () => controller.abort();
-  }, [page, retry]);
+  }, [page, retry, mutation, queryString, pathname, router]);
+
+  async function confirmDelete() {
+    if (!selected || !canDelete || deleteLock.current) return;
+    deleteLock.current = true;
+    setDeleting(true);
+    setDeleteError("");
+    setDeleteSuccess("");
+    try {
+      const token = await getAccessToken();
+      const message = await deleteHarvest(selected._id, token);
+      setDeleteSuccess(message);
+      setSelected(null);
+      // Keep the existing rows until the server confirms deletion, then fetch
+      // the current page again. The read handles a now-empty final page.
+      setLoading(true);
+      setRetry((value) => value + 1);
+      router.refresh();
+    } catch (reason) {
+      setDeleteError(reason instanceof Error && reason.message ? reason.message : "Unable to confirm deletion. Refresh My harvests before trying again.");
+    } finally {
+      deleteLock.current = false;
+      setDeleting(false);
+    }
+  }
 
   const goToPage = useCallback((target: number) => {
     const params = new URLSearchParams(search.toString());
@@ -70,14 +117,15 @@ export function MyHarvests() {
     router.push(`${pathname}?${params.toString()}`);
   }, [search, pathname, router]);
 
-  if (loading) return <section className="space-y-5"><h1>My harvests</h1><Skeleton /></section>;
-  if (error) return <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6"><h1>My harvests</h1><p role="alert" className="text-destructive">{error}</p><Button type="button" onClick={() => setRetry((n) => n + 1)} className="min-h-11">Retry</Button></section>;
+  if (loading) return <section className="space-y-5"><h1>My harvests</h1>{successNotice}<Skeleton /></section>;
+  if (error) return <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6"><h1>My harvests</h1>{successNotice}<p role="alert" className="text-destructive">{error}</p><Button type="button" onClick={() => setRetry((n) => n + 1)} className="min-h-11">Retry</Button></section>;
   if (!result) return null;
   const { data, meta } = result;
 
   return (
     <section aria-labelledby="my-harvests-title" className="space-y-5">
       <div><h1 id="my-harvests-title">My harvests</h1><p className="mt-2 text-muted-foreground">All harvest batches associated with your operator account.</p></div>
+      {successNotice}
       {data.length === 0 ? (
         <div className="rounded-2xl border bg-card p-6 text-card-foreground"><p role="status">You don’t have any harvest batches yet.</p></div>
       ) : (
@@ -86,7 +134,7 @@ export function MyHarvests() {
           <div className="overflow-hidden rounded-2xl border bg-card text-card-foreground">
             <table className="w-full min-w-[850px] border-collapse text-left text-sm">
               <caption className="sr-only">Your harvest batches</caption>
-              <thead className="bg-secondary text-secondary-foreground"><tr>{["Harvest", "Crop", "Harvest date", "Total / available", "Price per kg", "Status"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
+              <thead className="bg-secondary text-secondary-foreground"><tr>{["Harvest", "Crop", "Harvest date", "Total / available", "Price per kg", "Status", "Actions"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
               <tbody className="divide-y">
                 {data.map((batch) => {
                   const parsedDate = new Date(batch.harvestDate);
@@ -98,6 +146,10 @@ export function MyHarvests() {
                     <td className="whitespace-nowrap px-4 py-3">{number.format(batch.totalKg)} / {number.format(batch.availableKg)} kg</td>
                     <td className="whitespace-nowrap px-4 py-3">{money.format(batch.pricePerKg)}</td>
                     <td className="px-4 py-3"><span className="rounded-full bg-muted px-3 py-1 font-medium">{batch.status}</span></td>
+                    <td className="px-4 py-3"><div className="flex items-center gap-2">
+                      {profile.role === "operator" && profile.isVerified && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className="inline-flex min-h-11 items-center rounded-lg border px-4 font-medium text-primary hover:bg-secondary">Edit</Link>}
+                      {canDelete && <Button type="button" variant="destructive" className="min-h-11" disabled={deleting} aria-label={`Delete ${batch.title}`} onClick={() => { setDeleteError(""); setSelected(batch); }}>Delete</Button>}
+                    </div></td>
                   </tr>;
                 })}
               </tbody>
@@ -110,6 +162,21 @@ export function MyHarvests() {
           </div>
         </>
       )}
+      {selected && <ConfirmationDialog
+        title="Delete harvest?"
+        description={<>Delete “{selected.title}”? This cannot be undone. Harvests with protected orders cannot be deleted.</>}
+        pending={deleting} error={deleteError} destructive
+        confirmLabel="Delete harvest" pendingLabel="Deleting…"
+        onConfirm={() => void confirmDelete()}
+        onClose={() => {
+          if (deleteLock.current) return;
+          setSelected(null);
+          if (deleteError) {
+            setLoading(true);
+            setRetry((value) => value + 1);
+          }
+        }}
+      />}
     </section>
   );
 }

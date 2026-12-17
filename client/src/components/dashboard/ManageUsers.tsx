@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { approveOperator, getOperators, type AdminUser } from "@/lib/admin-users";
 import { useDashboard } from "./DashboardGuard";
 
@@ -97,23 +98,10 @@ function OperatorVerification() {
 function ApprovalDialog({ operator, pending, error, onConfirm, onClose }: {
   operator: AdminUser; pending: boolean; error: string; onConfirm: () => void; onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
-
-  return <dialog ref={dialog} aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} aria-busy={pending}
-    onCancel={(event) => { event.preventDefault(); if (!pending) onClose(); }}
-    className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border bg-card p-6 text-card-foreground shadow-xl backdrop:bg-black/50">
-    <h2 id={`${id}-title`} className="text-xl font-semibold">Approve operator?</h2>
-    <p id={`${id}-description`} className="mt-3 break-words text-muted-foreground">Verify {operator.name || "this operator"} ({operator.email}){operator.farmName ? ` from ${operator.farmName}` : ""}? This grants access to verified operator actions.</p>
-    {error && <p role="alert" className="mt-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-    <div className="mt-6 flex flex-wrap justify-end gap-3">
-      <Button type="button" variant="outline" className="min-h-11" autoFocus disabled={pending} onClick={onClose}>Cancel</Button>
-      <Button type="button" className="min-h-11" disabled={pending} onClick={onConfirm}>{pending ? "Approving…" : "Confirm approval"}</Button>
-    </div>
-  </dialog>;
+  return <ConfirmationDialog
+    title="Approve operator?"
+    description={<>Verify {operator.name || "this operator"} ({operator.email}){operator.farmName ? ` from ${operator.farmName}` : ""}? This grants access to verified operator actions.</>}
+    pending={pending} error={error} onConfirm={onConfirm} onClose={onClose}
+    confirmLabel="Confirm approval" pendingLabel="Approving…"
+  />;
 }

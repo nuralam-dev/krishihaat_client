@@ -12,7 +12,7 @@ export function nextDhakaDay() {
   return date.toISOString().slice(0, 10);
 }
 
-export const addHarvestSchema = z.strictObject({
+export const harvestFieldsSchema = z.strictObject({
   cropId: z.string().regex(/^[0-9a-f]{24}$/, "Choose an active crop."),
   title: z.string().trim().min(1, "Enter a title.").max(160),
   image: z.string().trim().min(1, "Enter a valid image URL").max(500).refine((value) => harvestImageUrl(value) !== null, "Enter a valid image URL"),
@@ -23,6 +23,8 @@ export const addHarvestSchema = z.strictObject({
   pricePerKg: z.number().positive("Price must be greater than zero."),
   deliveryCharge: z.number().nonnegative("Delivery charge cannot be negative."),
   description: z.string().trim().min(1, "Enter a description.").max(2000),
-}).refine((value) => value.minOrderKg <= value.totalKg, {
+});
+
+export const addHarvestSchema = harvestFieldsSchema.refine((value) => value.minOrderKg <= value.totalKg, {
   message: "Minimum order cannot exceed total kg.", path: ["minOrderKg"],
 });
