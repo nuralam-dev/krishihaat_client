@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { fetchApi } from "@/lib/api";
+import { serializeBatchQuery, type BatchQuery } from "@/lib/batch-query";
 import type { Batch } from "@/types/batch";
 
 const batchSchema: z.ZodType<Batch> = z.object({
@@ -54,8 +55,8 @@ const batchesResponseSchema = latestBatchesSchema.extend({
   }),
 });
 
-export async function getBatches() {
-  const response = await fetchApi("/api/batches?page=1", batchesResponseSchema);
+export async function getBatches(query: BatchQuery) {
+  const response = await fetchApi(`/api/batches?${serializeBatchQuery(query)}`, batchesResponseSchema);
   return { ...response, data: response.data.slice(0, 9), fetchedAt: Date.now() };
 }
 

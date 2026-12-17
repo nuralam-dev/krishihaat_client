@@ -3,7 +3,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { BatchCard } from "@/components/batch/BatchCard";
 import { BatchCardSkeleton } from "@/components/batch/BatchCardSkeleton";
+import { BatchFilters } from "@/components/batch/BatchFilters";
 import { getBatches } from "@/lib/batches";
+import { batchQuerySchema, serializeBatchQuery, type BatchQuery } from "@/lib/batch-query";
 
 export const metadata: Metadata = {
   title: "Harvest Batches",
@@ -12,12 +14,12 @@ export const metadata: Metadata = {
 
 const gridClassName = "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3";
 
-async function BatchResults() {
+async function BatchResults({ query }: { query: BatchQuery }) {
   await connection();
 
   let response;
   try {
-    response = await getBatches();
+    response = await getBatches(query);
   } catch {
     return (
       <p role="status" className="rounded-2xl bg-muted p-6 text-muted-foreground">
@@ -37,7 +39,7 @@ async function BatchResults() {
       </p>
       {batches.length === 0 ? (
         <p role="status" className="rounded-2xl bg-muted p-6 text-muted-foreground">
-          No harvest batches are available yet. Check back soon for seasonal produce.
+          No harvest batches match your selection. Try changing or resetting the filters.
         </p>
       ) : (
         <div className={gridClassName}>
@@ -61,7 +63,29 @@ function BatchResultsSkeleton() {
   );
 }
 
-export default function HarvestBatchesPage() {
+async function BatchDiscovery({ searchParams }: Pick<PageProps<"/harvest-batches">, "searchParams">) {
+  const parsed = batchQuerySchema.safeParse(await searchParams);
+  const query = parsed.success ? parsed.data : batchQuerySchema.parse({});
+
+  return (
+    <>
+      <BatchFilters key={`filters-${serializeBatchQuery(query)}`} values={query} />
+      {parsed.success ? (
+        <Suspense key={`results-${serializeBatchQuery(query)}`} fallback={<BatchResultsSkeleton />}>
+          <BatchResults query={query} />
+        </Suspense>
+      ) : (
+        <p role="alert" className="rounded-2xl bg-muted p-6 text-foreground">
+          Some URL filters are invalid. Use a search of up to 100 characters,
+          choose one of the listed categories, districts and sort options, and
+          use a positive whole page number. Apply the filters again or reset them.
+        </p>
+      )}
+    </>
+  );
+}
+
+export default function HarvestBatchesPage({ searchParams }: PageProps<"/harvest-batches">) {
   return (
     <section aria-labelledby="harvest-batches-heading" className="py-4 sm:py-8">
       <div className="mb-8 max-w-2xl sm:mb-10">
@@ -71,7 +95,7 @@ export default function HarvestBatchesPage() {
         </p>
       </div>
       <Suspense fallback={<BatchResultsSkeleton />}>
-        <BatchResults />
+        <BatchDiscovery searchParams={searchParams} />
       </Suspense>
     </section>
   );
