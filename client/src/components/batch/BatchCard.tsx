@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ImageOff, MapPin } from "lucide-react";
+import { ArrowRight, ImageOff, MapPin } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { publicLinks } from "@/components/shared/navigation";
 import { getBatchAvailability } from "@/lib/batch-availability";
@@ -24,9 +24,9 @@ const dateFormatter = new Intl.DateTimeFormat("en-BD", {
 });
 
 const statusStyles: Record<BatchAvailability, { label: string; className: string }> = {
-  available: { label: "Available", className: "bg-secondary text-secondary-foreground" },
-  sold_out: { label: "Sold Out", className: "bg-accent text-accent-foreground" },
-  closed: { label: "Closed", className: "bg-muted text-muted-foreground" },
+  available: { label: "Available", className: "bg-card/95 text-primary" },
+  sold_out: { label: "Sold Out", className: "bg-accent/95 text-accent-foreground" },
+  closed: { label: "Closed", className: "bg-background/95 text-muted-foreground" },
 };
 
 export function BatchImage({ src, cropName, sizes = "(min-width: 1280px) 384px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" }: { src: Batch["image"]; cropName: string; sizes?: string }) {
@@ -82,60 +82,61 @@ export function BatchCard({
   return (
     <article
       aria-labelledby={titleId}
-      className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm hover:shadow-md motion-safe:transition motion-safe:duration-200 motion-safe:hover:-translate-y-1"
+      className="flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-primary/10 bg-card text-card-foreground hover:border-primary/25 hover:shadow-sm motion-safe:transition-[border-color,box-shadow,transform] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5"
     >
-      <BatchImage key={image} src={image} cropName={cropName} />
-      <div className="flex flex-1 flex-col gap-4 p-5">
-        <div className="flex h-6 min-w-0 items-center justify-between gap-2 text-xs font-medium">
-          <span className="truncate text-primary" title={category}>{category}</span>
-          <span className={`shrink-0 rounded-full px-2.5 py-1 ${badge.className}`}>
+      <div className="relative">
+        <BatchImage key={image} src={image} cropName={cropName} />
+        <span className={`pointer-events-none absolute left-3 top-3 inline-flex min-h-7 items-center rounded-full border border-card/60 px-3 py-1 text-xs font-semibold ${badge.className}`}>
             {badge.label}
-          </span>
-        </div>
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <p className="h-4 truncate text-[11px] font-semibold uppercase leading-4 tracking-[0.1em] text-primary" title={category}>{category}</p>
         <h3
           id={titleId}
           title={title}
-          className="line-clamp-2 h-14 break-words text-xl leading-7 sm:text-xl"
+          className="line-clamp-2 h-14 break-words text-xl font-semibold leading-7 tracking-tight text-primary sm:text-xl"
         >
           {title}
         </h3>
         <div className="space-y-1 text-sm text-muted-foreground">
-          <p className="h-5 truncate leading-5" title={farmName}>{farmName}</p>
+          <p className="h-5 truncate font-medium leading-5 text-foreground" title={farmName}>{farmName}</p>
           <p className="flex h-5 items-center gap-1.5 leading-5">
-            <MapPin className="size-4 shrink-0" aria-hidden="true" />
+            <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate" title={district}>{district}</span>
           </p>
         </div>
-        <p className="flex h-8 items-baseline gap-1.5 whitespace-nowrap">
-          <span className="text-2xl font-semibold leading-8 text-primary">
+        <p className="flex h-9 items-baseline gap-1.5 whitespace-nowrap">
+          <span className="text-[1.75rem] font-semibold leading-9 tracking-tight text-primary">
             ৳{numberFormatter.format(pricePerKg)}
           </span>
           <span className="text-sm text-muted-foreground">per kg</span>
         </p>
-        <dl className="space-y-2 text-sm">
-          <div className="flex min-h-5 justify-between gap-3 leading-5">
+        <dl className="grid min-h-14 grid-cols-[1.3fr_1fr_1fr] gap-2 border-t border-primary/10 pt-3 text-xs leading-4">
+          <div className="min-w-0">
             <dt className="text-muted-foreground">Harvest date</dt>
-            <dd className="text-right font-medium">
+            <dd className="mt-1 break-words font-medium">
               {hasValidDate ? (
                 <time dateTime={date.toISOString()}>{dateFormatter.format(date)}</time>
               ) : "Date unavailable"}
             </dd>
           </div>
-          <div className="flex min-h-5 justify-between gap-3 leading-5">
-            <dt className="text-muted-foreground">Available stock</dt>
-            <dd className="text-right font-medium">{numberFormatter.format(availableKg)} kg</dd>
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Stock</dt>
+            <dd className="mt-1 break-words font-medium">{numberFormatter.format(availableKg)} kg</dd>
           </div>
-          <div className="flex min-h-5 justify-between gap-3 leading-5">
-            <dt className="text-muted-foreground">Minimum order</dt>
-            <dd className="text-right font-medium">{numberFormatter.format(minOrderKg)} kg</dd>
+          <div className="min-w-0">
+            <dt className="text-muted-foreground">Min. order</dt>
+            <dd className="mt-1 break-words font-medium">{numberFormatter.format(minOrderKg)} kg</dd>
           </div>
         </dl>
         <Link
           href={detailsHref}
           aria-label={`View details for ${title}`}
-          className={buttonVariants({ variant: "outline", className: "mt-auto min-h-11 w-full" })}
+          className={buttonVariants({ variant: "outline", className: "group mt-auto min-h-11 w-full gap-2 rounded-full border-primary/20 bg-card text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground motion-reduce:transition-none" })}
         >
           View Details
+          <ArrowRight className="size-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       </div>
     </article>

@@ -8,7 +8,7 @@ import { publicLinks } from "@/components/shared/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { getLatestBatches } from "@/lib/batches";
 
-const gridClassName = "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3";
+const gridClassName = "grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6";
 
 async function HarvestResults() {
   await connection();
@@ -51,17 +51,17 @@ function HarvestSkeletons() {
 
 export function LatestHarvests() {
   return (
-    <section aria-labelledby="latest-harvests-heading" className="py-12 sm:py-16 lg:py-20">
-      <div className="mb-8 flex flex-col items-start gap-6 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+    <section aria-labelledby="latest-harvests-heading" className="bg-background py-10 sm:py-12 lg:py-14">
+      <div className="mb-7 flex flex-col items-start gap-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <h2 id="latest-harvests-heading">Latest Harvests</h2>
-          <p className="mt-4 text-muted-foreground">
+          <h2 id="latest-harvests-heading" className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">Latest Harvests</h2>
+          <p className="mt-3 text-sm text-muted-foreground sm:text-base">
             Discover the latest harvest batches from local farms.
           </p>
         </div>
         <Link
           href={publicLinks[1].href}
-          className={buttonVariants({ variant: "outline", className: "min-h-11 gap-2 px-4" })}
+          className={buttonVariants({ variant: "outline", className: "min-h-11 shrink-0 gap-2 rounded-full border-primary/25 bg-transparent px-5 text-primary hover:border-primary/50 hover:bg-secondary hover:text-primary motion-reduce:transition-none" })}
         >
           View All Harvests
           <ArrowRight className="size-4" aria-hidden="true" />
