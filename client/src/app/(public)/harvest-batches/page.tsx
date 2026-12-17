@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { BatchCard } from "@/components/batch/BatchCard";
 import { BatchCardSkeleton } from "@/components/batch/BatchCardSkeleton";
 import { BatchFilters } from "@/components/batch/BatchFilters";
+import { BatchPagination } from "@/components/batch/BatchPagination";
 import { getBatches } from "@/lib/batches";
 import { batchQuerySchema, serializeBatchQuery, type BatchQuery } from "@/lib/batch-query";
 
@@ -30,6 +31,10 @@ async function BatchResults({ query }: { query: BatchQuery }) {
 
   const { data: batches, meta, fetchedAt: referenceTime } = response;
 
+  if (query.page > Math.max(1, meta.totalPages) || meta.page > Math.max(1, meta.totalPages)) {
+    return <BatchPagination query={query} meta={meta} />;
+  }
+
   return (
     <>
       <p className="mb-6 text-sm text-muted-foreground">
@@ -48,6 +53,7 @@ async function BatchResults({ query }: { query: BatchQuery }) {
           ))}
         </div>
       )}
+      <BatchPagination query={query} meta={meta} />
     </>
   );
 }

@@ -1,11 +1,11 @@
 import "server-only";
 
 import { z } from "zod";
-import { fetchApi } from "@/lib/api";
+import { ApiError, fetchApi } from "@/lib/api";
 import { serializeBatchQuery, type BatchQuery } from "@/lib/batch-query";
-import type { Batch } from "@/types/batch";
+import type { Batch, BatchDetails } from "@/types/batch";
 
-const batchSchema: z.ZodType<Batch> = z.object({
+const batchSchema = z.object({
   _id: z.string().min(1),
   title: z.string().min(1),
   cropName: z.string().min(1),
@@ -39,7 +39,26 @@ const batchSchema: z.ZodType<Batch> = z.object({
   minOrderKg: z.number().positive(),
   status: z.string().min(1),
   farmName: z.string().min(1),
+}) satisfies z.ZodType<Batch>;
+
+const batchDetailsSchema = z.object({
+  success: z.literal(true),
+  data: batchSchema.extend({
+    description: z.string(),
+    deliveryCharge: z.number().nonnegative(),
+    farmerName: z.string().optional(),
+  }).nullable(),
 });
+
+export async function getBatch(id: string): Promise<BatchDetails | null> {
+  try {
+    const response = await fetchApi(`/api/batches/${encodeURIComponent(id)}`, batchDetailsSchema);
+    return response.data;
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 400 || error.status === 404)) return null;
+    throw error;
+  }
+}
 
 const latestBatchesSchema = z.object({
   success: z.literal(true),
@@ -56,8 +75,8 @@ const batchesResponseSchema = latestBatchesSchema.extend({
 });
 
 export async function getBatches(query: BatchQuery) {
-  const response = await fetchApi(`/api/batches?${serializeBatchQuery(query)}`, batchesResponseSchema);
-  return { ...response, data: response.data.slice(0, 9), fetchedAt: Date.now() };
+  const response = await fetchApi(`/api/batches?${serializeBatchQuery(query)}&limit=9`, batchesResponseSchema);
+  return { ...response, fetchedAt: Date.now() };
 }
 
 export async function getLatestBatches(): Promise<{ data: Batch[]; fetchedAt: number }> {

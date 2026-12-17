@@ -4,6 +4,13 @@ type ResponseSchema<T> = {
   parse: (value: unknown) => T;
 };
 
+export class ApiError extends Error {
+  constructor(public readonly status: number) {
+    super(`API request failed with status ${status}.`);
+    this.name = "ApiError";
+  }
+}
+
 export async function fetchApi<T>(
   path: `/${string}`,
   schema: ResponseSchema<T>,
@@ -33,7 +40,7 @@ export async function fetchApi<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`API request failed with status ${response.status}.`);
+    throw new ApiError(response.status);
   }
 
   const body: unknown = await response.json();

@@ -17,3 +17,9 @@ export interface Batch {
   status: BatchStatus;
   farmName: string;
 }
+
+export interface BatchDetails extends Batch {
+  description: string;
+  deliveryCharge: number;
+  farmerName?: string;
+}

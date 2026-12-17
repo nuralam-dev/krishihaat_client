@@ -28,7 +28,7 @@ const statusStyles: Record<BatchAvailability, { label: string; className: string
   closed: { label: "Closed", className: "bg-muted text-muted-foreground" },
 };
 
-function BatchImage({ src, cropName }: { src: Batch["image"]; cropName: string }) {
+export function BatchImage({ src, cropName, sizes = "(min-width: 1280px) 384px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" }: { src: Batch["image"]; cropName: string; sizes?: string }) {
   const [hasError, setHasError] = useState(false);
   const localSrc = src && /^\/(?!\/)[^\\\s?#]+$/.test(src) ? src : null;
   let imageSrc = localSrc;
@@ -57,7 +57,7 @@ function BatchImage({ src, cropName }: { src: Batch["image"]; cropName: string }
           src={imageSrc}
           alt={cropName}
           fill
-          sizes="(min-width: 1280px) 384px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          sizes={sizes}
           className="object-cover"
           onError={() => setHasError(true)}
         />
