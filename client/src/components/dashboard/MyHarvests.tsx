@@ -150,24 +150,24 @@ export function MyHarvests() {
     router.push(`${pathname}?${params.toString()}`);
   }, [search, pathname, router]);
 
-  if (loading) return <section className="space-y-5"><h1>My harvests</h1>{successNotice}<Skeleton /></section>;
+  if (loading) return <section className="min-w-0 space-y-5"><h1>My harvests</h1>{successNotice}<Skeleton /></section>;
   if (error) return <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6"><h1>My harvests</h1>{successNotice}<p role="alert" className="text-destructive">{error}</p><Button type="button" onClick={() => setRetry((n) => n + 1)} className="min-h-11">Retry</Button></section>;
   if (!result) return null;
   const { data, meta } = result;
 
   return (
-    <section aria-labelledby="my-harvests-title" className="space-y-5">
-      <div><h1 id="my-harvests-title">My harvests</h1><p className="mt-2 text-muted-foreground">All harvest batches associated with your operator account.</p></div>
+    <section aria-labelledby="my-harvests-title" className="min-w-0 space-y-5">
+      <div><h1 id="my-harvests-title">My harvests</h1><p className="mt-2 text-sm text-muted-foreground">All harvest batches associated with your operator account.</p></div>
       {successNotice}
       {data.length === 0 ? (
         <div className="rounded-2xl border bg-card p-6 text-card-foreground"><p role="status">You don’t have any harvest batches yet.</p></div>
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{meta.total.toLocaleString("en-BD")} batches · Page {meta.page} of {Math.max(meta.totalPages, 1)}</p>
-          <div className="overflow-x-auto rounded-2xl border bg-card text-card-foreground">
+          <div className="table-panel">
             <table className="w-full min-w-[850px] border-collapse text-left text-sm">
               <caption className="sr-only">Your harvest batches</caption>
-              <thead className="bg-secondary text-secondary-foreground"><tr>{["Harvest", "Crop", "Harvest date", "Total / available", "Price per kg", "Status", "Actions"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
+              <thead className="bg-background/80 text-muted-foreground"><tr>{["Harvest", "Crop", "Harvest date", "Total / available", "Price per kg", "Status", "Actions"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
               <tbody className="divide-y">
                 {data.map((batch) => {
                   const parsedDate = new Date(batch.harvestDate);
@@ -180,7 +180,7 @@ export function MyHarvests() {
                     <td className="whitespace-nowrap px-4 py-3">{money.format(batch.pricePerKg)}</td>
                     <td className="px-4 py-3"><span className="rounded-full bg-muted px-3 py-1 font-medium">{batch.status}</span></td>
                     <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-2">
-                      {profile.role === "operator" && profile.isVerified && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className="inline-flex min-h-11 items-center rounded-lg border px-4 font-medium text-primary hover:bg-secondary">Edit</Link>}
+                      {profile.role === "operator" && profile.isVerified && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className="inline-flex min-h-11 items-center rounded-xl border border-primary/20 px-4 font-medium text-primary hover:bg-secondary motion-safe:transition-colors">Edit</Link>}
                       {canManageHarvests && <HarvestStatusAction key={`${batch._id}-${batch.status}`} batch={batch} pending={busy} onChange={(nextStatus) => {
                         if (mutationLock.current) return;
                         setStatusError("");
@@ -248,7 +248,7 @@ function HarvestStatusAction({ batch, pending, onChange }: {
     <label htmlFor={id} className="sr-only">Next status for {batch.title}</label>
     <select id={id} value={nextStatus} disabled={pending || terminal}
       onChange={(event) => setNextStatus(event.target.value)}
-      className="min-h-11 min-w-36 rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground disabled:opacity-60">
+      className="form-control min-h-11 w-36 text-sm">
       <option value="">{terminal ? "No transitions" : "Choose status"}</option>
       {transitions.map((status) => <option key={status} value={status}>{status}</option>)}
     </select>

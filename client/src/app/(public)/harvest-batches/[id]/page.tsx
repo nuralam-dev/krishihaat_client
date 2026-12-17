@@ -39,15 +39,15 @@ export default async function BatchDetailsPage({ params }: { params: Promise<{ i
   ];
 
   return (
-    <section className="space-y-6 py-4 sm:py-8" aria-labelledby="batch-title">
+    <section className="min-w-0 space-y-5 py-3 sm:py-6" aria-labelledby="batch-title">
       <Link href="/harvest-batches" className="inline-flex min-h-11 items-center text-primary underline underline-offset-4">Back to harvest batches</Link>
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <article className="min-w-0 overflow-hidden rounded-2xl border bg-card text-card-foreground">
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <article className="min-w-0 overflow-hidden rounded-3xl border border-primary/10 bg-card text-card-foreground">
           <BatchImage src={batch.image} cropName={batch.cropName} sizes="(min-width: 1024px) 60vw, 100vw" />
           <div className="space-y-6 p-5 sm:p-6">
-            <h1 id="batch-title" className="break-words">{batch.title}</h1>
+            <h1 id="batch-title" className="break-words text-2xl font-semibold text-primary sm:text-3xl">{batch.title}</h1>
             <p className="whitespace-pre-wrap break-words text-muted-foreground">{batch.description || "No description provided."}</p>
-            <dl className="grid gap-4 sm:grid-cols-2">
+            <dl className="grid gap-4 rounded-2xl border border-primary/10 bg-background/70 p-4 sm:grid-cols-2">
               {facts.map(([label, value]) => (
                 <div key={label} className="min-w-0">
                   <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -61,6 +61,8 @@ export default async function BatchDetailsPage({ params }: { params: Promise<{ i
             </dl>
           </div>
         </article>
+        {/* Availability uses the current server-render time, never a cached client timestamp. */}
+        {/* eslint-disable-next-line react-hooks/purity */}
         <PreOrderForm key={batch._id} batch={batch} referenceTime={Date.now()} />
       </div>
     </section>

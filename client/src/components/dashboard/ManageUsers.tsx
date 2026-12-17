@@ -68,26 +68,26 @@ function OperatorVerification() {
     }
   }
 
-  return <section className="space-y-5" aria-labelledby="manage-users-title">
+  return <section className="min-w-0 space-y-5" aria-labelledby="manage-users-title">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h1 id="manage-users-title">Manage Users</h1><p className="mt-2 text-muted-foreground">Review registered operators and approve their accounts.</p></div>
+      <div><h1 id="manage-users-title">Manage Users</h1><p className="mt-2 text-sm text-muted-foreground">Review registered operators and approve their accounts.</p></div>
       <Button type="button" variant="outline" className="min-h-11" disabled={loading || pending} onClick={refresh}>Refresh operators</Button>
     </div>
     {success && <p role="status" className="rounded-xl bg-secondary p-4 text-secondary-foreground">{success}</p>}
     {loading ? <div role="status" className="space-y-3"><p className="text-muted-foreground">Loading operators…</p>{Array.from({ length: 3 }, (_, index) => <div key={index} aria-hidden="true" className="h-20 rounded-xl bg-muted motion-safe:animate-pulse" />)}</div>
       : loadError ? <div className="space-y-3 rounded-2xl border bg-card p-6"><p role="alert" className="text-destructive">{loadError}</p><Button type="button" className="min-h-11" onClick={refresh}>Retry</Button></div>
-      : operators.length === 0 ? <p role="status" className="rounded-2xl border bg-card p-6">No operators have registered yet.</p>
-      : <div className="overflow-x-auto rounded-2xl border bg-card text-card-foreground">
+      : operators.length === 0 ? <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">No operators have registered yet.</p>
+      : <div className="table-panel">
         <table className="w-full min-w-[760px] text-left text-sm">
           <caption className="sr-only">Registered operators and verification status</caption>
-          <thead className="bg-secondary text-secondary-foreground"><tr>{["Name", "Email", "Farm name", "District", "Verification", "Action"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
+          <thead className="bg-background/80 text-muted-foreground"><tr>{["Name", "Email", "Farm name", "District", "Verification", "Action"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
           <tbody className="divide-y">{operators.map((operator) => <tr key={operator.id}>
-            <th scope="row" className="px-4 py-4 font-medium">{operator.name || "Not provided"}</th>
-            <td className="break-all px-4 py-4">{operator.email}</td>
-            <td className="px-4 py-4">{operator.farmName || "Not provided"}</td>
-            <td className="px-4 py-4">{operator.district || "Not provided"}</td>
-            <td className="px-4 py-4"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${operator.isVerified ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}>{operator.isVerified ? "Verified" : "Pending"}</span></td>
-            <td className="px-4 py-4">{!operator.isVerified && <Button type="button" className="min-h-11" disabled={pending} aria-label={`Approve ${operator.name || operator.email}`} onClick={() => { setApprovalError(""); setSelected(operator); }}>Approve</Button>}</td>
+            <th scope="row" className="px-4 py-3.5 font-medium">{operator.name || "Not provided"}</th>
+            <td className="break-all px-4 py-3.5">{operator.email}</td>
+            <td className="px-4 py-3.5">{operator.farmName || "Not provided"}</td>
+            <td className="px-4 py-3.5">{operator.district || "Not provided"}</td>
+            <td className="px-4 py-3.5"><span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${operator.isVerified ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}>{operator.isVerified ? "Verified" : "Pending"}</span></td>
+            <td className="px-4 py-3.5">{!operator.isVerified && <Button type="button" className="min-h-11" disabled={pending} aria-label={`Approve ${operator.name || operator.email}`} onClick={() => { setApprovalError(""); setSelected(operator); }}>Approve</Button>}</td>
           </tr>)}</tbody>
         </table>
       </div>}

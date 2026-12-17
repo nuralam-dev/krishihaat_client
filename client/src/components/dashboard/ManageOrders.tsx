@@ -13,7 +13,7 @@ import { useDashboard } from "./DashboardGuard";
 const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" });
 const number = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat("en-BD", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
-const controlClass = "mt-2 min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground";
+const controlClass = "form-control mt-2";
 const badgeStyles: Record<OrderStatus | PaymentStatus, string> = {
   pending: "bg-muted text-muted-foreground", confirmed: "bg-secondary text-secondary-foreground",
   dispatched: "bg-secondary text-secondary-foreground", delivered: "bg-primary/10 text-primary",
@@ -99,8 +99,8 @@ function OperatorOrders() {
   }
 
   const result = current?.result;
-  return <section aria-labelledby="manage-orders-title" className="space-y-5">
-    <div><h1 id="manage-orders-title">Manage Orders</h1><p className="mt-2 text-muted-foreground">Orders for your harvest batches. Order status follows harvest batch status changes.</p></div>
+  return <section aria-labelledby="manage-orders-title" className="min-w-0 space-y-5">
+    <div><h1 id="manage-orders-title">Manage Orders</h1><p className="mt-2 text-sm text-muted-foreground">Orders for your harvest batches. Order status follows harvest batch status changes.</p></div>
     <div className="grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
       <div><label htmlFor="orders-status" className="text-sm font-medium">Order status</label>
         <select id="orders-status" value={status} onChange={(event) => filter("status", event.target.value)} className={controlClass}>
@@ -120,22 +120,22 @@ function OperatorOrders() {
       <p role="alert" className="text-destructive">{current.error}</p>
       <Button type="button" className="min-h-11" onClick={() => setRetry((value) => value + 1)}>Retry</Button>
     </div> : result && <>
-      {result.data.length === 0 ? <p role="status" className="rounded-2xl border bg-card p-6">{status || paymentStatus ? "No orders match these filters." : "You don’t have any orders yet."}</p> : <>
+      {result.data.length === 0 ? <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">{status || paymentStatus ? "No orders match these filters." : "You don’t have any orders yet."}</p> : <>
         <p className="text-sm text-muted-foreground">{number.format(result.meta.total)} orders · Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</p>
-        <div className="overflow-x-auto rounded-2xl border bg-card text-card-foreground">
+        <div className="table-panel">
           <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
             <caption className="sr-only">Orders for your harvest batches</caption>
-            <thead className="bg-secondary text-secondary-foreground"><tr>{["Order ID", "Buyer", "Batch title", "Crop", "Quantity", "Total amount", "Payment status", "Order status", "Order date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
+            <thead className="bg-background/80 text-muted-foreground"><tr>{["Order ID", "Buyer", "Batch title", "Crop", "Quantity", "Total amount", "Payment status", "Order status", "Order date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
             <tbody className="divide-y">{result.data.map((order) => <tr key={order._id}>
-              <th scope="row" className="px-4 py-4 font-mono text-xs font-medium">{order._id}</th>
-              <td className="max-w-48 break-words px-4 py-4">{order.buyerName}</td>
-              <td className="max-w-64 break-words px-4 py-4">{order.batchTitle}</td>
-              <td className="px-4 py-4">{order.cropName}</td>
-              <td className="whitespace-nowrap px-4 py-4">{number.format(order.quantityKg)} kg</td>
-              <td className="whitespace-nowrap px-4 py-4">{money.format(order.totalAmount)}</td>
-              <td className="px-4 py-4"><StatusBadge value={order.paymentStatus} /></td>
-              <td className="px-4 py-4"><StatusBadge value={order.status} /></td>
-              <td className="whitespace-nowrap px-4 py-4"><time dateTime={order.createdAt}>{date.format(new Date(order.createdAt))}</time></td>
+              <th scope="row" className="px-4 py-3.5 font-mono text-xs font-medium">{order._id}</th>
+              <td className="max-w-48 break-words px-4 py-3.5">{order.buyerName}</td>
+              <td className="max-w-64 break-words px-4 py-3.5">{order.batchTitle}</td>
+              <td className="px-4 py-3.5">{order.cropName}</td>
+              <td className="whitespace-nowrap px-4 py-3.5">{number.format(order.quantityKg)} kg</td>
+              <td className="whitespace-nowrap px-4 py-3.5">{money.format(order.totalAmount)}</td>
+              <td className="px-4 py-3.5"><StatusBadge value={order.paymentStatus} /></td>
+              <td className="px-4 py-3.5"><StatusBadge value={order.status} /></td>
+              <td className="whitespace-nowrap px-4 py-3.5"><time dateTime={order.createdAt}>{date.format(new Date(order.createdAt))}</time></td>
             </tr>)}</tbody>
           </table>
         </div>

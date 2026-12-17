@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { authLinks } from "@/components/shared/navigation";
 import { signIn } from "@/lib/auth-client";
 
-const controlClassName = "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground aria-invalid:border-destructive";
+const controlClassName = "form-control mt-2";
 
 function internalReturnPath(value?: string): string {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/";
@@ -122,8 +122,8 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
         </div>
         {touched.password && passwordError && <p id={`${id}-password-error`} className="mt-2 text-sm text-destructive">{passwordError}</p>}
       </div>
-      {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-      <Button type="submit" disabled={pending} className="min-h-11 w-full">
+      {error && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+      <Button type="submit" disabled={pending} className="min-h-11 w-full rounded-full">
         {pending && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
         <span role="status">{pending ? "Logging in…" : "Log in"}</span>
       </Button>

@@ -20,7 +20,7 @@ const cropsSchema = z.object({
   })),
 });
 type Crop = z.infer<typeof cropsSchema>["data"][number];
-const controlClass = "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground aria-invalid:border-destructive disabled:opacity-60";
+const controlClass = "form-control mt-2";
 
 export function AddHarvest() {
   const { profile, refreshProfile } = useDashboard();
@@ -182,7 +182,7 @@ export function HarvestForm({ batch, onReload }: { batch?: OwnedHarvest; onReloa
   }
 
   return <section className="space-y-6">
-    <div><h1>{heading}</h1><p className="mt-2 text-muted-foreground">{editing ? "Update your open harvest. Only changed fields will be saved." : "Share your upcoming harvest. All fields are required."}</p></div>
+    <div><h1>{heading}</h1><p className="mt-2 text-sm text-muted-foreground">{editing ? "Update your open harvest. Only changed fields will be saved." : "Share your upcoming harvest. All fields are required."}</p></div>
     <form noValidate onSubmit={submit} aria-label={heading} aria-busy={pending} className="space-y-6 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
@@ -212,9 +212,9 @@ export function HarvestForm({ batch, onReload }: { batch?: OwnedHarvest; onReloa
         </div>)}
         <div className="sm:col-span-2"><label htmlFor={`${id}-description`} className="text-sm font-medium">Description</label><textarea {...fieldProps("description")} maxLength={2000} rows={5} />{fieldError("description")}</div>
       </div>
-      {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {editing && (conflict || uncertain || writeBlocked) && <Button type="button" variant="outline" onClick={onReload}>Reload harvest</Button>}
-      {success && <p role="status" className="rounded-lg bg-secondary p-3 text-secondary-foreground">{success} Opening My harvests…</p>}
+      {success && <p role="status" className="rounded-xl border border-primary/10 bg-secondary/60 p-3 text-secondary-foreground">{success} Opening My harvests…</p>}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" className="min-h-11" disabled={blocked || loading || Boolean(cropError) || !cropAvailable}>{pending ? (editing ? "Saving harvest…" : "Creating harvest…") : success ? (editing ? "Harvest updated" : "Harvest created") : editing ? "Save changes" : "Create harvest"}</Button>
         <Link href="/dashboard/operator/my-harvests" prefetch={false} className={editing ? buttonVariants({ variant: "outline", className: "min-h-11" }) : "inline-flex min-h-11 items-center text-primary underline"}>{editing ? "Cancel" : "My harvests"}</Link>

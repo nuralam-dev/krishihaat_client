@@ -23,7 +23,7 @@ async function BatchResults({ query }: { query: BatchQuery }) {
     response = await getBatches(query);
   } catch {
     return (
-      <p role="status" className="rounded-2xl bg-muted p-6 text-muted-foreground">
+      <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">
         We couldn’t load harvest batches right now. Please try again later.
       </p>
     );
@@ -43,7 +43,7 @@ async function BatchResults({ query }: { query: BatchQuery }) {
         {batches.length > 0 && ` · Showing ${batches.length.toLocaleString("en-BD")}`}
       </p>
       {batches.length === 0 ? (
-        <p role="status" className="rounded-2xl bg-muted p-6 text-muted-foreground">
+        <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">
           No harvest batches match your selection. Try changing or resetting the filters.
         </p>
       ) : (
@@ -93,8 +93,8 @@ async function BatchDiscovery({ searchParams }: Pick<PageProps<"/harvest-batches
 
 export default function HarvestBatchesPage({ searchParams }: PageProps<"/harvest-batches">) {
   return (
-    <section aria-labelledby="harvest-batches-heading" className="py-4 sm:py-8">
-      <div className="mb-8 max-w-2xl sm:mb-10">
+    <section aria-labelledby="harvest-batches-heading" className="min-w-0 py-3 sm:py-6">
+      <div className="mb-7 max-w-2xl">
         <h1 id="harvest-batches-heading">Harvest Batches</h1>
         <p className="mt-4 text-muted-foreground">
           Explore seasonal produce from local farms and find your next harvest.

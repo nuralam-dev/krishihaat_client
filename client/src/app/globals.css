@@ -66,8 +66,8 @@
   --accent-foreground: #1F2937;
   --destructive: #B91C1C;
   --destructive-foreground: #FFFFFF;
-  --border: #D1D5DB;
-  --input: #6B7280;
+  --border: #DEE5DC;
+  --input: #7D8D7D;
   --ring: #166534;
   --chart-1: #166534;
   --chart-2: #F59E0B;
@@ -83,6 +83,22 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+}
+
+@layer components {
+  .button-base {
+    @apply rounded-xl border border-transparent;
+  }
+}
+
+@utility form-control {
+  @apply min-h-11 w-full min-w-0 max-w-full rounded-xl border border-input bg-card px-3 py-2 text-base text-foreground;
+  @apply hover:border-primary/60 focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/15;
+  @apply aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/15 disabled:cursor-not-allowed disabled:opacity-60 read-only:bg-muted/40 motion-safe:transition-colors;
+}
+
+@utility table-panel {
+  @apply w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border bg-card text-card-foreground;
 }
 
 /* Includes padding within the 1280px maximum width. */
@@ -115,7 +131,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-heading font-semibold tracking-tight;
+    @apply font-heading font-semibold tracking-tight text-primary;
     line-height: 1.2;
     overflow-wrap: break-word;
   }

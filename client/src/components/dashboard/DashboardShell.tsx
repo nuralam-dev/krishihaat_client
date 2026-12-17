@@ -81,7 +81,7 @@ function MobileDashboardDrawer({ open, role, onClose }: { open: boolean; role: D
       const bounds = event.currentTarget.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
     }}
-    className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(20rem,calc(100%-3rem))] max-w-none border-0 border-r bg-sidebar p-0 text-sidebar-foreground shadow-xl backdrop:bg-black/40">
+    className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(20rem,calc(100%_-_3rem))] max-w-none border-0 border-r bg-sidebar p-0 text-sidebar-foreground shadow-sm backdrop:bg-black/40">
     <div className="flex h-full flex-col">
       <div className="flex min-h-18 shrink-0 items-center justify-between gap-3 border-b px-5">
         <DashboardBrand />

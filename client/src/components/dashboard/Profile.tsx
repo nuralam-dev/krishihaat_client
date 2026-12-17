@@ -7,7 +7,7 @@ import { getAccessToken } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { useDashboard } from "./DashboardGuard";
 
-const control = "mt-2 min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground disabled:opacity-60";
+const control = "form-control mt-2";
 const responseSchema = z.object({ success: z.literal(true), data: z.object({ name: z.string(), phone: z.string(), district: z.string(), address: z.string(), farmName: z.string() }) });
 
 export function Profile() {
@@ -67,17 +67,17 @@ export function Profile() {
 
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-6 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
-      <div><h1 id={`${id}-title`}>Profile</h1><p className="mt-2 text-muted-foreground">Review and update your account details.</p></div>
+      <div><h1 id={`${id}-title`}>Profile</h1><p className="mt-2 text-sm text-muted-foreground">Review and update your account details.</p></div>
       <form onSubmit={submit} aria-busy={loading} className="grid gap-5 sm:grid-cols-2">
-        <div><label htmlFor={`${id}-name`}>Name</label><input id={`${id}-name`} value={name} maxLength={100} required disabled={loading} onChange={(e) => setName(e.target.value)} className={control} /></div>
-        <div><label htmlFor={`${id}-email`}>Email</label><input id={`${id}-email`} value={profile.email} readOnly aria-readonly="true" className={control} /></div>
-        <div><label htmlFor={`${id}-phone`}>Phone</label><input id={`${id}-phone`} value={phone} autoComplete="tel" aria-describedby={`${id}-phone-hint`} disabled={loading} onChange={(e) => setPhone(e.target.value)} className={control} /><p id={`${id}-phone-hint`} className="mt-1 text-sm text-muted-foreground">Leave blank if you do not have a phone number.</p></div>
-        <div><label htmlFor={`${id}-district`}>District</label><select id={`${id}-district`} value={district} autoComplete="address-level2" disabled={loading} onChange={(e) => setDistrict(e.target.value)} className={control}><option value="">Choose a district</option>{BANGLADESH_DISTRICTS.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
-        <div className="sm:col-span-2"><label htmlFor={`${id}-address`}>Address</label><textarea id={`${id}-address`} value={address} maxLength={500} autoComplete="street-address" rows={3} disabled={loading} onChange={(e) => setAddress(e.target.value)} className={control} /></div>
-        {profile.role === "operator" && <><div><label htmlFor={`${id}-farm`}>Farm name</label><input id={`${id}-farm`} value={farmName} maxLength={120} disabled={loading} onChange={(e) => setFarmName(e.target.value)} className={control} /></div><div><span className="block">Verification status</span><p className="mt-2 min-h-11 rounded-lg bg-secondary px-3 py-2">{profile.isVerified ? "Verified" : "Not verified"}</p></div></>}
-        <div><span className="block">Role</span><p className="mt-2 min-h-11 rounded-lg bg-secondary px-3 py-2 capitalize">{profile.role}</p></div>
-        {error && <p role="alert" className="sm:col-span-2 rounded-lg bg-destructive/10 p-3 text-destructive">{error}</p>}
-        {success && <p role="status" className="sm:col-span-2 rounded-lg bg-secondary p-3 text-secondary-foreground">{success}</p>}
+        <div><label className="text-sm font-medium" htmlFor={`${id}-name`}>Name</label><input id={`${id}-name`} value={name} maxLength={100} required disabled={loading} onChange={(e) => setName(e.target.value)} className={control} /></div>
+        <div><label className="text-sm font-medium" htmlFor={`${id}-email`}>Email</label><input id={`${id}-email`} value={profile.email} readOnly aria-readonly="true" className={control} /></div>
+        <div><label className="text-sm font-medium" htmlFor={`${id}-phone`}>Phone</label><input id={`${id}-phone`} value={phone} autoComplete="tel" aria-describedby={`${id}-phone-hint`} disabled={loading} onChange={(e) => setPhone(e.target.value)} className={control} /><p id={`${id}-phone-hint`} className="mt-1 text-sm text-muted-foreground">Leave blank if you do not have a phone number.</p></div>
+        <div><label className="text-sm font-medium" htmlFor={`${id}-district`}>District</label><select id={`${id}-district`} value={district} autoComplete="address-level2" disabled={loading} onChange={(e) => setDistrict(e.target.value)} className={control}><option value="">Choose a district</option>{BANGLADESH_DISTRICTS.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
+        <div className="sm:col-span-2"><label className="text-sm font-medium" htmlFor={`${id}-address`}>Address</label><textarea id={`${id}-address`} value={address} maxLength={500} autoComplete="street-address" rows={3} disabled={loading} onChange={(e) => setAddress(e.target.value)} className={control} /></div>
+        {profile.role === "operator" && <><div><label className="text-sm font-medium" htmlFor={`${id}-farm`}>Farm name</label><input id={`${id}-farm`} value={farmName} maxLength={120} disabled={loading} onChange={(e) => setFarmName(e.target.value)} className={control} /></div><div><span className="block text-sm font-medium">Verification status</span><p className="mt-2 min-h-11 rounded-xl border border-primary/10 bg-secondary/60 px-3 py-2">{profile.isVerified ? "Verified" : "Not verified"}</p></div></>}
+        <div><span className="block text-sm font-medium">Role</span><p className="mt-2 min-h-11 rounded-xl border border-primary/10 bg-secondary/60 px-3 py-2 capitalize">{profile.role}</p></div>
+        {error && <p role="alert" className="sm:col-span-2 rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-destructive">{error}</p>}
+        {success && <p role="status" className="sm:col-span-2 rounded-xl border border-primary/10 bg-secondary/60 p-3 text-secondary-foreground">{success}</p>}
         <div className="sm:col-span-2"><Button type="submit" disabled={loading} className="min-h-11">{loading ? "Saving profile…" : "Save changes"}</Button></div>
       </form>
     </section>

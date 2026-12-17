@@ -10,7 +10,7 @@ import { getBatchAvailability } from "@/lib/batch-availability";
 import type { BatchDetails } from "@/types/batch";
 
 const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" });
-const controlClassName = "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
+const controlClassName = "form-control mt-2";
 type Field = "quantity" | "phone" | "address" | "district";
 
 const orderResponseSchema = z.object({
@@ -194,7 +194,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
   if (order) {
     return (
       <section ref={confirmationRef} tabIndex={-1} aria-labelledby={`${id}-confirmation`} className="space-y-5 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
-        <h2 id={`${id}-confirmation`} className="text-2xl font-semibold">Pre-order created</h2>
+        <h2 id={`${id}-confirmation`} className="text-xl font-semibold tracking-tight text-primary">Pre-order created</h2>
         <dl className="space-y-3 text-sm">
           <div><dt className="text-muted-foreground">Order ID</dt><dd className="break-all font-medium">{order._id}</dd></div>
           <div className="flex flex-wrap justify-between gap-2"><dt>Total (BDT)</dt><dd className="font-semibold">{money.format(order.totalAmount)}</dd></div>
@@ -216,7 +216,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
       aria-describedby={`${id}-notice`}
       className="min-w-0 space-y-5 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6"
     >
-      <h2 id={`${id}-heading`} className="text-2xl font-semibold">Pre-order this harvest</h2>
+      <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight text-primary">Pre-order this harvest</h2>
       <p id={`${id}-notice`} className="text-sm text-muted-foreground">Review your quantity and delivery details. The server confirms the final total when your pre-order is created.</p>
       {unavailable && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{unavailableMessage}</p>}
       {roleBlocked && <p role="status" className="rounded-lg bg-muted p-3 text-sm">Only buyer accounts can place pre-orders. Ordering is unavailable for operator and admin accounts.</p>}
@@ -273,19 +273,19 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
           {errorMessage("district")}
         </div>
       </fieldset>
-      <div aria-live="polite" aria-atomic="true" className="rounded-lg bg-secondary p-4">
+      <div aria-live="polite" aria-atomic="true" className="rounded-xl border border-primary/10 bg-secondary/50 p-4">
         <dl className="space-y-3 text-sm">
           <div className="flex flex-wrap justify-between gap-2"><dt>Subtotal</dt><dd>{subtotal === null ? "—" : money.format(subtotal)}</dd></div>
           <div className="flex flex-wrap justify-between gap-2"><dt>Delivery charge</dt><dd>{money.format(batch.deliveryCharge)}</dd></div>
           <div className="flex flex-wrap justify-between gap-2 border-t pt-3 font-semibold"><dt>Estimated total (BDT)</dt><dd>{total === null ? "—" : money.format(total)}</dd></div>
         </dl>
       </div>
-      {submitError && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{submitError}</p>}
+      {submitError && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{submitError}</p>}
       {needsRefresh && <a href={returnPath} className="inline-flex min-h-11 items-center text-primary underline">Reload batch availability</a>}
       {outcomeUnknown && <Link href="/dashboard" prefetch={false} className="inline-flex min-h-11 items-center text-primary underline">Check your orders in Dashboard</Link>}
-      <button type="submit" disabled={blocked || !buyer} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{pending ? "Placing pre-order…" : "Place pre-order"}</button>
+      <button type="submit" disabled={blocked || !buyer} className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{pending ? "Placing pre-order…" : "Place pre-order"}</button>
       {!sessionPending && !sessionError && (!session?.user || needsLogin) && (
-        <Link href={loginHref} prefetch={false} className="flex min-h-11 items-center justify-center rounded-lg border border-primary px-4 text-center text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <Link href={loginHref} prefetch={false} className="flex min-h-11 items-center justify-center rounded-full border border-primary/25 px-4 text-center text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           Log in to pre-order
         </Link>
       )}

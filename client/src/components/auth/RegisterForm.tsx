@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
 import { signUp } from "@/lib/auth-client";
 
-const controlClassName = "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground aria-invalid:border-destructive disabled:opacity-60";
+const controlClassName = "form-control mt-2";
 type Role = "user" | "operator";
 type Values = { name: string; email: string; password: string; confirmPassword: string; phone: string; district: string; address: string; farmName: string };
 type Field = keyof Values;
@@ -168,7 +168,7 @@ export function RegisterForm({ initialRole = "user", returnTo }: { initialRole?:
       </div>
       {role === "operator" && (
         <>
-          <p id={`${id}-verification`} role="status" className="rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">New operator accounts require admin verification. Creating an account does not grant verified operator status.</p>
+          <p id={`${id}-verification`} role="status" className="rounded-xl border border-primary/10 bg-secondary/60 p-3 text-sm text-secondary-foreground">New operator accounts require admin verification. Creating an account does not grant verified operator status.</p>
           {textField("farmName", "Farm name", "text", "organization", 120)}
         </>
       )}
@@ -194,8 +194,8 @@ export function RegisterForm({ initialRole = "user", returnTo }: { initialRole?:
         />
         {fieldError("address")}
       </div>
-      {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-      <Button type="submit" disabled={pending} className="min-h-11 w-full">
+      {error && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+      <Button type="submit" disabled={pending} className="min-h-11 w-full rounded-full">
         {pending && <LoaderCircle aria-hidden="true" className="motion-safe:animate-spin" />}
         <span role="status">{pending ? "Creating account…" : "Create account"}</span>
       </Button>

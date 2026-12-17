@@ -2,13 +2,13 @@ import Link from "next/link";
 import { BANGLADESH_DISTRICTS, BATCH_CATEGORIES, BATCH_SORT_OPTIONS } from "@/constants/batch-filters";
 import type { BatchQuery } from "@/lib/batch-query";
 
-const controlClassName = "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground";
+const controlClassName = "form-control mt-2";
 
 export function BatchFilters({ values }: { values: BatchQuery }) {
   return (
-    <form action="/harvest-batches" method="get" aria-label="Filter harvest batches" className="mb-8 rounded-2xl bg-secondary p-5 sm:p-6">
+    <form action="/harvest-batches" method="get" aria-label="Filter harvest batches" className="mb-7 min-w-0 rounded-2xl border border-primary/10 bg-card p-4 sm:p-5">
       <input type="hidden" name="page" value="1" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
         <div>
           <label htmlFor="batch-search" className="text-sm font-medium">Search harvests</label>
           <input
@@ -44,10 +44,10 @@ export function BatchFilters({ values }: { values: BatchQuery }) {
         </div>
       </div>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 motion-safe:transition-colors">
+        <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 motion-safe:transition-colors">
           Apply Filters
         </button>
-        <Link href="/harvest-batches?page=1" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-lg border border-primary px-5 text-sm font-medium text-primary hover:bg-background motion-safe:transition-colors">
+        <Link href="/harvest-batches?page=1" prefetch={false} className="inline-flex min-h-11 items-center justify-center rounded-full border border-primary/25 px-5 text-sm font-medium text-primary hover:bg-secondary motion-safe:transition-colors">
           Reset
         </Link>
       </div>

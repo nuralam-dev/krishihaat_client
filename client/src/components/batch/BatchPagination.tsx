@@ -6,7 +6,7 @@ type BatchPaginationProps = {
   meta: { page: number; total: number; totalPages: number };
 };
 
-const linkClassName = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-input px-3 text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const linkClassName = "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-primary/20 bg-card px-3 text-primary text-sm font-medium hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 export function BatchPagination({ query, meta }: BatchPaginationProps) {
   const { page, total, totalPages } = meta;
@@ -14,7 +14,7 @@ export function BatchPagination({ query, meta }: BatchPaginationProps) {
 
   if (query.page > Math.max(1, totalPages) || page > Math.max(1, totalPages)) {
     return (
-      <p role="status" className="rounded-2xl bg-muted p-6 text-muted-foreground">
+      <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">
         This page is outside the available results. {total === 0 && "No harvest batches match your selection. "}
         <Link href={hrefFor(1)} prefetch={false} className="font-medium text-primary underline underline-offset-4">
           Return to the first page

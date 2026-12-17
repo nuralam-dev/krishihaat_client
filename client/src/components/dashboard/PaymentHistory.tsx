@@ -13,7 +13,7 @@ import { useDashboard } from "./DashboardGuard";
 const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" });
 const number = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat("en-BD", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
-const controlClass = "mt-2 min-h-11 w-full rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground";
+const controlClass = "form-control mt-2";
 const badgeStyles: Record<PaymentHistoryStatus, string> = {
   VALID: "bg-primary/10 text-primary",
   FAILED: "bg-destructive/10 text-destructive",
@@ -92,8 +92,8 @@ function OperatorPayments() {
   }
 
   const result = current?.result;
-  return <section aria-labelledby="payment-history-title" className="space-y-5">
-    <div><h1 id="payment-history-title">Payment History</h1><p className="mt-2 text-muted-foreground">Payment records associated with your harvest batches.</p></div>
+  return <section aria-labelledby="payment-history-title" className="min-w-0 space-y-5">
+    <div><h1 id="payment-history-title">Payment History</h1><p className="mt-2 text-sm text-muted-foreground">Payment records associated with your harvest batches.</p></div>
     <div className="grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div><label htmlFor="payments-status" className="text-sm font-medium">Payment status</label>
         <select id="payments-status" value={status} onChange={(event) => filter(event.target.value)} className={controlClass}>
@@ -107,20 +107,20 @@ function OperatorPayments() {
       <p role="alert" className="text-destructive">{current.error}</p>
       <Button type="button" className="min-h-11" onClick={() => setRetry((value) => value + 1)}>Retry</Button>
     </div> : result && <>
-      {result.data.length === 0 ? <p role="status" className="rounded-2xl border bg-card p-6">No payment records yet.</p> : <>
+      {result.data.length === 0 ? <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">No payment records yet.</p> : <>
         <p className="text-sm text-muted-foreground">{number.format(result.meta.total)} payments · Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</p>
-        <div className="overflow-x-auto rounded-2xl border bg-card text-card-foreground">
+        <div className="table-panel">
           <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
             <caption className="sr-only">Payment history for your harvest batches</caption>
-            <thead className="bg-secondary text-secondary-foreground"><tr>{["Transaction ID", "Order ID", "Crop", "Buyer email", "Amount", "Payment status", "Date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
+            <thead className="bg-background/80 text-muted-foreground"><tr>{["Transaction ID", "Order ID", "Crop", "Buyer email", "Amount", "Payment status", "Date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
             <tbody className="divide-y">{result.data.map((payment) => <tr key={`${payment.orderId}:${payment.tranId}:${payment.createdAt}`}>
-              <th scope="row" className="max-w-64 break-all px-4 py-4 font-mono text-xs font-medium">{payment.tranId}</th>
-              <td className="px-4 py-4 font-mono text-xs">{payment.orderId}</td>
-              <td className="px-4 py-4">{payment.cropName}</td>
-              <td className="max-w-64 break-all px-4 py-4">{payment.buyerEmail}</td>
-              <td className="whitespace-nowrap px-4 py-4">{money.format(payment.amount)}</td>
-              <td className="px-4 py-4"><span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${badgeStyles[payment.status]}`}>{payment.status}</span></td>
-              <td className="whitespace-nowrap px-4 py-4"><time dateTime={payment.createdAt}>{date.format(new Date(payment.createdAt))}</time></td>
+              <th scope="row" className="max-w-64 break-all px-4 py-3.5 font-mono text-xs font-medium">{payment.tranId}</th>
+              <td className="px-4 py-3.5 font-mono text-xs">{payment.orderId}</td>
+              <td className="px-4 py-3.5">{payment.cropName}</td>
+              <td className="max-w-64 break-all px-4 py-3.5">{payment.buyerEmail}</td>
+              <td className="whitespace-nowrap px-4 py-3.5">{money.format(payment.amount)}</td>
+              <td className="px-4 py-3.5"><span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${badgeStyles[payment.status]}`}>{payment.status}</span></td>
+              <td className="whitespace-nowrap px-4 py-3.5"><time dateTime={payment.createdAt}>{date.format(new Date(payment.createdAt))}</time></td>
             </tr>)}</tbody>
           </table>
         </div>
