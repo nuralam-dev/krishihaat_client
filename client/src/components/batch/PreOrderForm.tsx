@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { z } from "zod";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
+import { getAccessToken, useSession } from "@/lib/auth-client";
 import { getBatchAvailability } from "@/lib/batch-availability";
 import type { BatchDetails } from "@/types/batch";
 
@@ -10,8 +13,29 @@ const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT
 const controlClassName = "mt-2 min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60";
 type Field = "quantity" | "phone" | "address" | "district";
 
+const orderResponseSchema = z.object({
+  success: z.literal(true),
+  data: z.object({
+    _id: z.string().min(1),
+    totalAmount: z.number().positive(),
+    status: z.literal("pending"),
+    paymentStatus: z.literal("unpaid"),
+  }),
+});
+type CreatedOrder = z.infer<typeof orderResponseSchema>["data"];
+
 export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; referenceTime: number }) {
   const id = useId();
+  const router = useRouter();
+  const { data: session, isPending: sessionPending, error: sessionError, refetch } = useSession();
+  const submissionLock = useRef(false);
+  const confirmationRef = useRef<HTMLElement>(null);
+  const [pending, setPending] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [needsLogin, setNeedsLogin] = useState(false);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [outcomeUnknown, setOutcomeUnknown] = useState(false);
+  const [order, setOrder] = useState<CreatedOrder | null>(null);
   const minimum = Math.ceil(batch.minOrderKg);
   const maximum = Math.floor(batch.availableKg);
   const [quantity, setQuantity] = useState(String(minimum));
@@ -20,6 +44,10 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
   const [district, setDistrict] = useState("");
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [now, setNow] = useState(referenceTime);
+
+  useEffect(() => {
+    if (order) confirmationRef.current?.focus();
+  }, [order]);
 
   useEffect(() => {
     const updateTime = () => setNow(Date.now());
@@ -44,24 +72,157 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
   const subtotal = quantityValid ? Math.round(amount * batch.pricePerKg * 100) / 100 : null;
   const total = subtotal === null ? null : Math.round((subtotal + batch.deliveryCharge) * 100) / 100;
   const returnPath = `/harvest-batches/${encodeURIComponent(batch._id)}`;
+  const loginHref = `/login?returnTo=${encodeURIComponent(returnPath)}`;
+  const buyer = session?.user.role === "user";
+  const roleBlocked = Boolean(session?.user && !buyer);
+  const blocked = unavailable || roleBlocked || sessionPending || Boolean(sessionError) || needsLogin || needsRefresh || outcomeUnknown || pending;
   const markTouched = (field: Field) => setTouched((previous) => ({ ...previous, [field]: true }));
   const showError = (field: Field) => !unavailable && Boolean(touched[field] && errors[field]);
   const errorMessage = (field: Field) => showError(field)
     ? <p id={`${id}-${field}-error`} className="mt-2 text-sm text-destructive">{errors[field]}</p>
     : null;
 
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submissionLock.current || order || pending || outcomeUnknown) return;
+    if (sessionPending) return;
+    if (needsLogin || (!session?.user && !sessionError)) {
+      router.push(loginHref);
+      return;
+    }
+    if (blocked || !buyer) return;
+
+    setSubmitError("");
+    setTouched({ quantity: true, phone: true, address: true, district: true });
+    const invalid = (Object.keys(errors) as Field[]).find((field) => errors[field]);
+    if (invalid) {
+      event.currentTarget.querySelector<HTMLElement>(`[name="${invalid}"]`)?.focus();
+      return;
+    }
+    if (getBatchAvailability(batch, Date.now()) !== "available" || amount < minimum || amount > Math.floor(batch.availableKg)) {
+      setSubmitError("This harvest is no longer available for that quantity. Reload the batch to check its current stock.");
+      setNeedsRefresh(true);
+      return;
+    }
+
+    submissionLock.current = true;
+    setPending(true);
+    let postStarted = false;
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL?.trim()
+        || (process.env.NODE_ENV === "development" ? "http://localhost:5001" : undefined);
+      if (!baseUrl) throw new Error("API is not configured");
+      const base = new URL(baseUrl);
+      if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) throw new Error("Invalid API origin");
+      let token: string;
+      try {
+        token = await getAccessToken();
+      } catch {
+        setNeedsLogin(true);
+        setSubmitError("Unable to verify your session. Log in again before placing an order.");
+        return;
+      }
+      // Token retrieval may take time; check expiry again immediately before POST.
+      if (getBatchAvailability(batch, Date.now()) !== "available") {
+        setNeedsRefresh(true);
+        setSubmitError("This harvest has closed or expired. Reload the batch for current availability.");
+        return;
+      }
+
+      postStarted = true;
+      const response = await fetch(new URL("/api/orders", base), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          batchId: batch._id,
+          quantityKg: amount,
+          buyerPhone: phone.trim(),
+          deliveryAddress: address.trim(),
+          deliveryDistrict: district,
+        }),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) {
+        switch (response.status) {
+          case 400:
+            setSubmitError("The order was rejected. Check the quantity and delivery details, then reload the batch if needed.");
+            break;
+          case 401:
+            setNeedsLogin(true);
+            setSubmitError("Your session has expired. Log in again to place your order.");
+            break;
+          case 403:
+            setSubmitError("Ordering is permitted for buyer accounts only. Your account is not allowed to place this order.");
+            break;
+          case 404:
+          case 409:
+            setNeedsRefresh(true);
+            setSubmitError("This harvest or its stock has changed. Reload the batch before trying again.");
+            break;
+          case 429:
+            setSubmitError("Too many requests. Please wait before trying again.");
+            break;
+          default:
+            setOutcomeUnknown(true);
+            setSubmitError("The service could not confirm the outcome. Check your orders before trying again to avoid a duplicate order.");
+        }
+        return;
+      }
+      const body: unknown = await response.json();
+      const result = orderResponseSchema.safeParse(body);
+      if (!result.success) {
+        setOutcomeUnknown(true);
+        setSubmitError("The service accepted the request, but the confirmation could not be read. Check your orders before trying again.");
+        return;
+      }
+      setOrder(result.data.data);
+    } catch {
+      if (postStarted) {
+        setOutcomeUnknown(true);
+        setSubmitError("The connection failed before the order could be confirmed. It may have been created. Check your orders before trying again.");
+      } else {
+        setSubmitError("Unable to connect to the order service. No order request was sent. Please try again later.");
+      }
+    } finally {
+      setPending(false);
+      submissionLock.current = false;
+    }
+  }
+
+  if (order) {
+    return (
+      <section ref={confirmationRef} tabIndex={-1} aria-labelledby={`${id}-confirmation`} className="space-y-5 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
+        <h2 id={`${id}-confirmation`} className="text-2xl font-semibold">Pre-order created</h2>
+        <dl className="space-y-3 text-sm">
+          <div><dt className="text-muted-foreground">Order ID</dt><dd className="break-all font-medium">{order._id}</dd></div>
+          <div className="flex flex-wrap justify-between gap-2"><dt>Total (BDT)</dt><dd className="font-semibold">{money.format(order.totalAmount)}</dd></div>
+          <div className="flex justify-between gap-2"><dt>Order status</dt><dd className="capitalize">{order.status}</dd></div>
+          <div className="flex justify-between gap-2"><dt>Payment status</dt><dd className="capitalize">{order.paymentStatus}</dd></div>
+        </dl>
+        <p className="text-sm text-muted-foreground">Your pre-order is pending and unpaid. No payment has been initiated.</p>
+      </section>
+    );
+  }
+
   return (
     <form
       method="post"
-      onSubmit={(event) => event.preventDefault()}
+      noValidate
+      onSubmit={handleSubmit}
+      aria-busy={pending || sessionPending}
       aria-labelledby={`${id}-heading`}
       aria-describedby={`${id}-notice`}
       className="min-w-0 space-y-5 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6"
     >
       <h2 id={`${id}-heading`} className="text-2xl font-semibold">Pre-order this harvest</h2>
-      <p id={`${id}-notice`} className="text-sm text-muted-foreground">Estimate your order below. Order submission will be available after login integration is complete.</p>
+      <p id={`${id}-notice`} className="text-sm text-muted-foreground">Review your quantity and delivery details. The server confirms the final total when your pre-order is created.</p>
       {unavailable && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{unavailableMessage}</p>}
-      <fieldset disabled={unavailable} className="min-w-0 space-y-5">
+      {roleBlocked && <p role="status" className="rounded-lg bg-muted p-3 text-sm">Only buyer accounts can place pre-orders. Ordering is unavailable for operator and admin accounts.</p>}
+      {sessionPending && <p role="status" className="text-sm text-muted-foreground">Checking your account…</p>}
+      {sessionError && <div className="space-y-2"><p role="status" className="text-sm text-muted-foreground">Unable to check your account. Retry before ordering.</p><button type="button" onClick={() => { void refetch().catch(() => {}); }} className="min-h-11 text-primary underline">Retry account check</button></div>}
+      <fieldset disabled={unavailable || roleBlocked || pending || outcomeUnknown || needsRefresh} className="min-w-0 space-y-5">
         <legend className="sr-only">Pre-order quantity and delivery details</legend>
         <div>
           <label htmlFor={`${id}-quantity`} className="text-sm font-medium">Quantity (kg)</label>
@@ -119,10 +280,15 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
           <div className="flex flex-wrap justify-between gap-2 border-t pt-3 font-semibold"><dt>Estimated total (BDT)</dt><dd>{total === null ? "—" : money.format(total)}</dd></div>
         </dl>
       </div>
-      <button type="submit" disabled className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground opacity-60">Pre-order unavailable</button>
-      <Link href={`/login?returnTo=${encodeURIComponent(returnPath)}`} prefetch={false} className="flex min-h-11 items-center justify-center rounded-lg border border-primary px-4 text-center text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-        Log in to prepare for pre-ordering
-      </Link>
+      {submitError && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{submitError}</p>}
+      {needsRefresh && <a href={returnPath} className="inline-flex min-h-11 items-center text-primary underline">Reload batch availability</a>}
+      {outcomeUnknown && <Link href="/dashboard" prefetch={false} className="inline-flex min-h-11 items-center text-primary underline">Check your orders in Dashboard</Link>}
+      <button type="submit" disabled={blocked || !buyer} className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{pending ? "Placing pre-order…" : "Place pre-order"}</button>
+      {!sessionPending && !sessionError && (!session?.user || needsLogin) && (
+        <Link href={loginHref} prefetch={false} className="flex min-h-11 items-center justify-center rounded-lg border border-primary px-4 text-center text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          Log in to pre-order
+        </Link>
+      )}
     </form>
   );
 }
