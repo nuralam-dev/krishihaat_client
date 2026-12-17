@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { getAccessToken, signOut, useSession } from "@/lib/auth-client";
+import { AccessTokenError, getAccessToken, signOut, useSession } from "@/lib/auth-client";
 import { dashboardNavigation } from "./navigation";
 
 const profileResponseSchema = z.object({
@@ -21,8 +21,7 @@ const profileResponseSchema = z.object({
 type DashboardProfile = z.infer<typeof profileResponseSchema>["data"];
 type ProfileState =
   | { key: string; status: "ready"; profile: DashboardProfile }
-  | { key: string; status: "error"; message: string }
-  | { key: string; status: "unauthenticated" };
+  | { key: string; status: "error"; message: string };
 
 type DashboardContextValue = {
   profile: DashboardProfile;
@@ -54,7 +53,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { data: session, isPending, error: sessionError, refetch } = useSession();
+  const { data: session, isPending, isRefetching, error: sessionError, refetch } = useSession();
   const userId = session?.user.id;
   const sessionId = session?.session.id;
   const [attempt, setAttempt] = useState(0);
@@ -70,14 +69,16 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   const loginHref = `/login?returnTo=${encodeURIComponent(returnPath)}`;
 
   useEffect(() => {
-    if (loggingOut || isPending || sessionError) return;
-    if (!userId || (state?.key === key && state.status === "unauthenticated")) {
+    // Only BetterAuth determines whether the cookie session is absent. A
+    // rejected API JWT does not establish that the login session has ended.
+    if (loggingOut || isPending || isRefetching || sessionError) return;
+    if (!userId) {
       router.replace(loginHref);
     }
-  }, [isPending, sessionError, userId, state, key, loginHref, router, loggingOut]);
+  }, [isPending, isRefetching, sessionError, userId, loginHref, router, loggingOut]);
 
   useEffect(() => {
-    if (!userId || isPending || sessionError || loggingOut) return;
+    if (!userId || isPending || isRefetching || sessionError || loggingOut) return;
     const controller = new AbortController();
 
     async function verifyProfile() {
@@ -97,7 +98,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
         });
         if (controller.signal.aborted) return;
         if (response.status === 401) {
-          setState({ key, status: "unauthenticated" });
+          setState({ key, status: "error", message: "The service rejected your access token. Retry to obtain a fresh token, or log in again if this continues." });
           return;
         }
         if (!response.ok) {
@@ -112,16 +113,20 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
         const result = profileResponseSchema.safeParse(body);
         if (!result.success || result.data.data.id !== userId) throw new Error("Invalid profile response");
         if (!controller.signal.aborted) setState({ key, status: "ready", profile: result.data.data });
-      } catch {
+      } catch (reason) {
         if (!controller.signal.aborted) {
-          setState({ key, status: "error", message: "Unable to verify your account with the service. Retry or log in again." });
+          setState({ key, status: "error", message: reason instanceof AccessTokenError && reason.status === 401
+            ? "Unable to obtain an access token for your session. Retry the session check, or log in again if this continues."
+            : reason instanceof AccessTokenError && reason.status === 403
+              ? "The authentication service denied access to an access token. Your account cannot access the dashboard."
+              : "Unable to verify your account with the service. Your session has not been signed out. Please retry." });
         }
       }
     }
 
     void verifyProfile();
     return () => controller.abort();
-  }, [userId, sessionId, pathname, attempt, key, isPending, sessionError, loggingOut]);
+  }, [userId, sessionId, pathname, attempt, key, isPending, isRefetching, sessionError, loggingOut]);
 
   useEffect(() => {
     const onFocus = () => setAttempt((previous) => previous + 1);
@@ -155,7 +160,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   }
 
   if (loggingOut) return <DashboardLoading message="Logging out…" />;
-  if (isPending) return <DashboardLoading />;
+  if (isPending || isRefetching) return <DashboardLoading />;
 
   if (sessionError || (state?.key === key && state.status === "error")) {
     const message = state?.key === key && state.status === "error"
@@ -168,7 +173,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
           <div className="flex flex-wrap gap-3">
             <Button type="button" className="min-h-11" onClick={() => {
               refreshProfile();
-              if (sessionError) void refetch().catch(() => {});
+              void refetch().catch(() => {});
             }}>Retry</Button>
             <Link href={loginHref} className="inline-flex min-h-11 items-center text-primary underline">Log in again</Link>
             <Button type="button" variant="outline" className="min-h-11" onClick={logout}>Logout</Button>
@@ -179,7 +184,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!userId || state?.status === "unauthenticated" && state.key === key) return <DashboardLoading message="Redirecting to login…" />;
+  if (!userId) return <DashboardLoading message="Redirecting to login…" />;
   if (!state || state.key !== key || state.status !== "ready") return <DashboardLoading />;
 
   // This guard controls UI only. Every future protected data operation must use

@@ -7,7 +7,7 @@ import { ImageOff, MapPin } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { publicLinks } from "@/components/shared/navigation";
 import { getBatchAvailability } from "@/lib/batch-availability";
-import { approvedHarvestImage } from "@/lib/harvest-image";
+import { harvestImageUrl } from "@/lib/harvest-image";
 import type { Batch, BatchAvailability } from "@/types/batch";
 
 export type BatchCardProps = Batch & { referenceTime: number };
@@ -30,20 +30,22 @@ const statusStyles: Record<BatchAvailability, { label: string; className: string
 };
 
 export function BatchImage({ src, cropName, sizes = "(min-width: 1280px) 384px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" }: { src: Batch["image"]; cropName: string; sizes?: string }) {
-  const [hasError, setHasError] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const localSrc = src && /^\/(?!\/)[^\\\s?#]+$/.test(src) ? src : null;
-  const imageSrc = localSrc || (src ? approvedHarvestImage(src) : null);
+  const imageSrc = localSrc || (src ? harvestImageUrl(src) : null);
 
   return (
     <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-muted">
-      {imageSrc && !hasError ? (
+      {imageSrc && imageSrc !== failedSrc ? (
         <Image
           src={imageSrc}
           alt={cropName}
           fill
+          unoptimized
+          loading="lazy"
           sizes={sizes}
           className="object-cover"
-          onError={() => setHasError(true)}
+          onError={() => setFailedSrc(imageSrc)}
         />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-muted-foreground">

@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { BatchImage } from "@/components/batch/BatchCard";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
 import { getAccessToken } from "@/lib/auth-client";
 import { addHarvestSchema, nextDhakaDay } from "@/lib/add-harvest";
-import { approvedHarvestImage } from "@/lib/harvest-image";
 import { useDashboard } from "./DashboardGuard";
 
 const cropsSchema = z.object({
@@ -144,6 +142,9 @@ function AddHarvestForm() {
       created = true;
       setSuccess(true);
       router.replace("/dashboard/operator/my-harvests");
+      // Invalidate client route payloads after the mutation. API reads already
+      // use no-store so subsequent harvest navigation fetches current data.
+      router.refresh();
     } catch {
       if (sent) setUncertain(true);
       setError(sent ? "Unable to confirm creation. Check My harvests before creating another harvest." : "Unable to connect or obtain an access token. Please try again.");
@@ -170,11 +171,9 @@ function AddHarvestForm() {
         </div>
         <div><label htmlFor={`${id}-title`} className="text-sm font-medium">Title</label><input {...fieldProps("title")} maxLength={160} />{fieldError("title")}</div>
         <div className="sm:col-span-2">
-          <label htmlFor={`${id}-image`} className="text-sm font-medium">Image HTTPS URL</label>
-          <input {...fieldProps("image")} type="url" maxLength={500} placeholder="https://i.ibb.co/…/harvest.jpg" aria-describedby={`${id}-image-hint${errors.image ? ` ${id}-image-error` : ""}`} />
-          <p id={`${id}-image-hint`} className="mt-2 text-sm text-muted-foreground">Use i.ibb.co (without query parameters), or the approved placehold.co/600x400/png URL.</p>
+          <label htmlFor={`${id}-image`} className="text-sm font-medium">Image URL</label>
+          <input {...fieldProps("image")} type="url" maxLength={500} placeholder="Enter image URL" />
           {fieldError("image")}
-          <div className="mt-3 max-w-sm overflow-hidden rounded-xl border"><BatchImage key={values.image.trim()} src={approvedHarvestImage(values.image)} cropName={values.title.trim() || "Harvest preview"} sizes="(max-width: 640px) 100vw, 384px" /></div>
         </div>
         <div><label htmlFor={`${id}-district`} className="text-sm font-medium">District</label><select {...fieldProps("district")}><option value="">Choose a district</option>{BANGLADESH_DISTRICTS.map((district) => <option key={district} value={district}>{district}</option>)}</select>{fieldError("district")}</div>
         <div><label htmlFor={`${id}-harvestDate`} className="text-sm font-medium">Harvest date (Asia/Dhaka)</label><input {...fieldProps("harvestDate")} type="date" min={nextDhakaDay()} /><p className="mt-2 text-sm text-muted-foreground">Choose a day after today in Bangladesh.</p>{fieldError("harvestDate")}</div>

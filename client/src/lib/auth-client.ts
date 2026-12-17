@@ -38,6 +38,13 @@ export const authClient = createAuthClient({
 
 export const { useSession, signIn, signUp, signOut } = authClient;
 
+export class AccessTokenError extends Error {
+  constructor(public readonly status: number, message: string) {
+    super(message);
+    this.name = "AccessTokenError";
+  }
+}
+
 /** Obtain a fresh access JWT using the session cookie; never persist it. */
 export async function getAccessToken(): Promise<string> {
   const { data, error } = await authClient.token({
@@ -45,7 +52,7 @@ export async function getAccessToken(): Promise<string> {
   });
 
   if (error) {
-    throw new Error(error.message || "Unable to obtain an access token.");
+    throw new AccessTokenError(error.status, error.message || "Unable to obtain an access token.");
   }
   if (!data?.token) {
     throw new Error("No access token was returned.");

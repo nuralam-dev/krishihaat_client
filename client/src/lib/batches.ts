@@ -10,28 +10,7 @@ const batchSchema = z.object({
   title: z.string().min(1),
   cropName: z.string().min(1),
   category: z.string().min(1),
-  image: z.string().nullable().transform((image) => {
-    if (!image) return image;
-
-    try {
-      const url = new URL(image);
-      if (
-        url.protocol === "https:"
-        && url.hostname === "placehold.co"
-        && !url.port
-        && !url.username
-        && !url.password
-        && url.pathname === "/600x400"
-      ) {
-        url.pathname = "/600x400/png";
-        return url.toString();
-      }
-    } catch {
-      // Local image paths are handled by BatchCard.
-    }
-
-    return image;
-  }),
+  image: z.string().nullable(),
   district: z.string().min(1),
   harvestDate: z.union([z.iso.date(), z.iso.datetime({ offset: true })]),
   pricePerKg: z.number().nonnegative(),
@@ -75,7 +54,7 @@ const batchesResponseSchema = latestBatchesSchema.extend({
 });
 
 export async function getBatches(query: BatchQuery) {
-  const response = await fetchApi(`/api/batches?${serializeBatchQuery(query)}&limit=9`, batchesResponseSchema);
+  const response = await fetchApi(`/api/batches?${serializeBatchQuery(query)}`, batchesResponseSchema);
   return { ...response, fetchedAt: Date.now() };
 }
 

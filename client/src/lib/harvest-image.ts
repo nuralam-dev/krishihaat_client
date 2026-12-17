@@ -1,10 +1,11 @@
-/** Keep these hosts and paths in sync with next.config.ts remotePatterns. */
-export function approvedHarvestImage(value: string): string | null {
+/** Validate remote harvest images before letting the browser request them. */
+export function harvestImageUrl(value: string): string | null {
   try {
-    const url = new URL(value.trim());
-    if (url.protocol !== "https:" || url.port || url.username || url.password || url.hash) return null;
-    if (url.hostname === "i.ibb.co" && url.pathname !== "/" && !url.search
-      || url.hostname === "placehold.co" && url.pathname === "/600x400/png") return url.toString();
+    const input = value.trim();
+    if (!/^https:\/\//i.test(input) || /[\u0000-\u001f\u007f\\]/.test(input)) return null;
+    const url = new URL(input);
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+    return url.toString();
   } catch {
     // Invalid URLs use the image fallback.
   }
