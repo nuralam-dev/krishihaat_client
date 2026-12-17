@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { z } from "zod";
 import { getAccessToken } from "@/lib/auth-client";
 import { harvestResponseMessage } from "@/lib/harvest-response";
-import { deleteHarvest, harvestApiUrl } from "@/lib/harvest-api";
+import { deleteHarvest, harvestApiUrl, updateHarvestStatus } from "@/lib/harvest-api";
 import { BatchImage } from "@/components/batch/BatchCard";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { getHarvestStatusTransitions } from "@/lib/harvest-status";
+import type { BatchNextStatus } from "@/types/batch";
 import { useDashboard } from "./DashboardGuard";
 
 const resultSchema = z.object({
@@ -47,10 +49,14 @@ export function MyHarvests() {
   const [selected, setSelected] = useState<Result["data"][number] | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
-  const [deleteSuccess, setDeleteSuccess] = useState("");
-  const deleteLock = useRef(false);
-  const canDelete = profile.role === "operator" && profile.isVerified;
-  const feedback = deleteSuccess || successMessage;
+  const [actionSuccess, setActionSuccess] = useState("");
+  const [statusChange, setStatusChange] = useState<{ batch: Result["data"][number]; nextStatus: BatchNextStatus } | null>(null);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState("");
+  const mutationLock = useRef(false);
+  const busy = deleting || updatingStatus;
+  const canManageHarvests = profile.role === "operator" && profile.isVerified;
+  const feedback = actionSuccess || successMessage;
   const successNotice = feedback && <p role="status" className="rounded-lg bg-secondary p-3 text-secondary-foreground">{feedback}</p>;
 
   useEffect(() => {
@@ -88,15 +94,15 @@ export function MyHarvests() {
   }, [page, retry, mutation, queryString, pathname, router]);
 
   async function confirmDelete() {
-    if (!selected || !canDelete || deleteLock.current) return;
-    deleteLock.current = true;
+    if (!selected || !canManageHarvests || mutationLock.current) return;
+    mutationLock.current = true;
     setDeleting(true);
     setDeleteError("");
-    setDeleteSuccess("");
+    setActionSuccess("");
     try {
       const token = await getAccessToken();
       const message = await deleteHarvest(selected._id, token);
-      setDeleteSuccess(message);
+      setActionSuccess(message);
       setSelected(null);
       // Keep the existing rows until the server confirms deletion, then fetch
       // the current page again. The read handles a now-empty final page.
@@ -106,8 +112,35 @@ export function MyHarvests() {
     } catch (reason) {
       setDeleteError(reason instanceof Error && reason.message ? reason.message : "Unable to confirm deletion. Refresh My harvests before trying again.");
     } finally {
-      deleteLock.current = false;
+      mutationLock.current = false;
       setDeleting(false);
+    }
+  }
+
+  async function confirmStatusChange() {
+    if (!statusChange || !canManageHarvests || mutationLock.current) return;
+    const { batch, nextStatus } = statusChange;
+    if (!getHarvestStatusTransitions(batch.status).includes(nextStatus)) {
+      setStatusError("This transition is not allowed. Close this dialog to refresh My harvests.");
+      return;
+    }
+    mutationLock.current = true;
+    setUpdatingStatus(true);
+    setStatusError("");
+    setActionSuccess("");
+    try {
+      const token = await getAccessToken();
+      const message = await updateHarvestStatus(batch._id, nextStatus, token);
+      setActionSuccess(message);
+      setStatusChange(null);
+      setLoading(true);
+      setRetry((value) => value + 1);
+      router.refresh();
+    } catch (reason) {
+      setStatusError(reason instanceof Error && reason.message ? reason.message : "Unable to confirm the status change. Refresh My harvests before trying again.");
+    } finally {
+      mutationLock.current = false;
+      setUpdatingStatus(false);
     }
   }
 
@@ -131,7 +164,7 @@ export function MyHarvests() {
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{meta.total.toLocaleString("en-BD")} batches · Page {meta.page} of {Math.max(meta.totalPages, 1)}</p>
-          <div className="overflow-hidden rounded-2xl border bg-card text-card-foreground">
+          <div className="overflow-x-auto rounded-2xl border bg-card text-card-foreground">
             <table className="w-full min-w-[850px] border-collapse text-left text-sm">
               <caption className="sr-only">Your harvest batches</caption>
               <thead className="bg-secondary text-secondary-foreground"><tr>{["Harvest", "Crop", "Harvest date", "Total / available", "Price per kg", "Status", "Actions"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead>
@@ -146,9 +179,14 @@ export function MyHarvests() {
                     <td className="whitespace-nowrap px-4 py-3">{number.format(batch.totalKg)} / {number.format(batch.availableKg)} kg</td>
                     <td className="whitespace-nowrap px-4 py-3">{money.format(batch.pricePerKg)}</td>
                     <td className="px-4 py-3"><span className="rounded-full bg-muted px-3 py-1 font-medium">{batch.status}</span></td>
-                    <td className="px-4 py-3"><div className="flex items-center gap-2">
+                    <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-2">
                       {profile.role === "operator" && profile.isVerified && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className="inline-flex min-h-11 items-center rounded-lg border px-4 font-medium text-primary hover:bg-secondary">Edit</Link>}
-                      {canDelete && <Button type="button" variant="destructive" className="min-h-11" disabled={deleting} aria-label={`Delete ${batch.title}`} onClick={() => { setDeleteError(""); setSelected(batch); }}>Delete</Button>}
+                      {canManageHarvests && <HarvestStatusAction key={`${batch._id}-${batch.status}`} batch={batch} pending={busy} onChange={(nextStatus) => {
+                        if (mutationLock.current) return;
+                        setStatusError("");
+                        setStatusChange({ batch, nextStatus });
+                      }} />}
+                      {canManageHarvests && <Button type="button" variant="destructive" className="min-h-11" disabled={busy} aria-label={`Delete ${batch.title}`} onClick={() => { setDeleteError(""); setSelected(batch); }}>Delete</Button>}
                     </div></td>
                   </tr>;
                 })}
@@ -156,12 +194,30 @@ export function MyHarvests() {
             </table>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button type="button" variant="outline" className="min-h-11" disabled={meta.page <= 1 || loading} onClick={() => goToPage(meta.page - 1)}>Previous</Button>
+            <Button type="button" variant="outline" className="min-h-11" disabled={meta.page <= 1 || loading || busy} onClick={() => goToPage(meta.page - 1)}>Previous</Button>
             <span aria-current="page" aria-live="polite" className="text-sm text-muted-foreground">Page {meta.page} of {Math.max(meta.totalPages, 1)}</span>
-            <Button type="button" variant="outline" className="min-h-11" disabled={meta.page >= meta.totalPages || loading} onClick={() => goToPage(meta.page + 1)}>Next</Button>
+            <Button type="button" variant="outline" className="min-h-11" disabled={meta.page >= meta.totalPages || loading || busy} onClick={() => goToPage(meta.page + 1)}>Next</Button>
           </div>
         </>
       )}
+      {statusChange && <ConfirmationDialog
+        title={statusChange.nextStatus === "cancelled" ? "Cancel harvest?" : "Change harvest status?"}
+        description={<>Change “{statusChange.batch.title}” from {statusChange.batch.status} to {statusChange.nextStatus}?
+          {statusChange.nextStatus === "cancelled" && <> Cancellation is final. Associated orders may be cancelled and payments may be flagged for refund by the server.</>}
+        </>}
+        pending={updatingStatus} error={statusError} destructive={statusChange.nextStatus === "cancelled"}
+        confirmLabel={statusChange.nextStatus === "cancelled" ? "Confirm cancellation" : "Confirm status change"}
+        pendingLabel="Updating status…"
+        onConfirm={() => void confirmStatusChange()}
+        onClose={() => {
+          if (mutationLock.current) return;
+          setStatusChange(null);
+          if (statusError) {
+            setLoading(true);
+            setRetry((value) => value + 1);
+          }
+        }}
+      />}
       {selected && <ConfirmationDialog
         title="Delete harvest?"
         description={<>Delete “{selected.title}”? This cannot be undone. Harvests with protected orders cannot be deleted.</>}
@@ -169,7 +225,7 @@ export function MyHarvests() {
         confirmLabel="Delete harvest" pendingLabel="Deleting…"
         onConfirm={() => void confirmDelete()}
         onClose={() => {
-          if (deleteLock.current) return;
+          if (mutationLock.current) return;
           setSelected(null);
           if (deleteError) {
             setLoading(true);
@@ -179,4 +235,27 @@ export function MyHarvests() {
       />}
     </section>
   );
+}
+
+function HarvestStatusAction({ batch, pending, onChange }: {
+  batch: Result["data"][number]; pending: boolean; onChange: (status: BatchNextStatus) => void;
+}) {
+  const id = useId();
+  const [nextStatus, setNextStatus] = useState("");
+  const transitions = getHarvestStatusTransitions(batch.status);
+  const terminal = transitions.length === 0;
+  return <div className="flex items-center gap-2">
+    <label htmlFor={id} className="sr-only">Next status for {batch.title}</label>
+    <select id={id} value={nextStatus} disabled={pending || terminal}
+      onChange={(event) => setNextStatus(event.target.value)}
+      className="min-h-11 min-w-36 rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground disabled:opacity-60">
+      <option value="">{terminal ? "No transitions" : "Choose status"}</option>
+      {transitions.map((status) => <option key={status} value={status}>{status}</option>)}
+    </select>
+    <Button type="button" variant="outline" className="min-h-11" disabled={pending || terminal || !nextStatus}
+      aria-label={`Change status of ${batch.title}`} onClick={() => {
+        const allowed = transitions.find((status) => status === nextStatus);
+        if (allowed) onChange(allowed);
+      }}>Change Status</Button>
+  </div>;
 }

@@ -1,4 +1,5 @@
 export type BatchStatus = string;
+export type BatchNextStatus = "dispatched" | "delivered" | "cancelled";
 
 export type BatchAvailability = "available" | "sold_out" | "closed";
 
