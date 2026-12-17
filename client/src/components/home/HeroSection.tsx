@@ -60,27 +60,16 @@ export function HeroSection({ image }: HeroSectionProps) {
           </Link>
         </div>
       </div>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-secondary lg:aspect-[5/6]">
-        {image ? (
-          <Image
-            src={image.src}
-            alt={image.alt}
-            fill
-            sizes="(min-width: 1280px) 576px, (min-width: 1024px) calc((100vw - 128px) / 2), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
-            loading="eager"
-            fetchPriority="high"
-            className="object-cover"
-          />
-        ) : (
-          // Keep the space stable until a licensed local photograph is supplied.
-          <div className="flex h-full items-center justify-center border-t-4 border-accent p-8 sm:p-12">
-            <p className="max-w-xs text-center text-3xl font-medium leading-snug tracking-tight text-secondary-foreground sm:text-4xl">
-              Local fields.
-              <br />
-              Fresh possibilities.
-            </p>
-          </div>
-        )}
+      <div className="relative aspect-[4/3] max-h-[32rem] overflow-hidden rounded-3xl bg-secondary lg:aspect-[5/6]">
+        <Image
+          src={image?.src ?? "/images/hero-farm.webp"}
+          alt={image?.alt ?? "Farmer holding a basket of fresh vegetables in a green field"}
+          fill
+          sizes="(min-width: 1280px) 576px, (min-width: 1024px) calc((100vw - 128px) / 2), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)"
+          loading="eager"
+          fetchPriority="high"
+          className="object-cover object-top"
+        />
       </div>
     </section>
   );
