@@ -1,7 +1,17 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "placehold.co",
+        port: "",
+        pathname: "/600x400/png",
+      },
+    ],
+    maximumRedirects: 0,
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
