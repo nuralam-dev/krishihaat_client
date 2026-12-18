@@ -8,6 +8,7 @@ import {
   getOperatorPayments, PAYMENT_HISTORY_STATUSES, parseOperatorPaymentsQuery,
   type OperatorPaymentsResult, type PaymentHistoryStatus,
 } from "@/lib/operator-payments";
+import { getBuyerPayments, type BuyerPaymentsResult } from "@/lib/buyer-payments";
 import { useDashboard } from "./DashboardGuard";
 
 const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" });
@@ -19,7 +20,9 @@ const badgeStyles: Record<PaymentHistoryStatus, string> = {
   FAILED: "bg-destructive/10 text-destructive",
   CANCELLED: "bg-muted text-muted-foreground",
 };
-type LoadState = { key: string; result: OperatorPaymentsResult; error?: never } | { key: string; error: string; result?: never };
+type PaymentsResult = OperatorPaymentsResult | BuyerPaymentsResult;
+type PaymentsRole = "user" | "operator";
+type LoadState = { key: string; result: PaymentsResult; error?: never } | { key: string; error: string; result?: never };
 
 function PaymentsSkeleton() {
   return <div role="status" aria-label="Loading payments" className="space-y-3">
@@ -28,15 +31,16 @@ function PaymentsSkeleton() {
   </div>;
 }
 
-export function PaymentHistory() {
+export function PaymentHistory({ role = "operator" }: { role?: PaymentsRole }) {
   const { profile } = useDashboard();
-  if (profile.role !== "operator") return <section className="space-y-4 rounded-2xl border bg-card p-6">
-    <h1>Payment History</h1><p role="alert">This page is available to operator accounts only.</p>
+  if (profile.role !== role) return <section className="space-y-4 rounded-2xl border bg-card p-6">
+    <h1>Payment History</h1><p role="alert">This page is available to {role === "user" ? "buyer" : "operator"} accounts only.</p>
   </section>;
-  return <OperatorPayments key={profile.email} />;
+  return <Payments key={`${role}:${profile.email}`} role={role} />;
 }
 
-function OperatorPayments() {
+function Payments({ role }: { role: PaymentsRole }) {
+  const buyer = role === "user";
   const search = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -55,7 +59,7 @@ function OperatorPayments() {
         const parsed = parseOperatorPaymentsQuery(new URLSearchParams(queryString));
         if (!parsed.success) throw new Error("The payment status or page is invalid. Choose valid filters or reset them.");
         const token = await getAccessToken();
-        const result = await getOperatorPayments(parsed.data, token, controller.signal);
+        const result = await (buyer ? getBuyerPayments : getOperatorPayments)(parsed.data, token, controller.signal);
         if (controller.signal.aborted) return;
         const lastPage = Math.max(1, result.meta.totalPages);
         if (result.data.length === 0 && parsed.data.page > lastPage) {
@@ -73,7 +77,7 @@ function OperatorPayments() {
     }
     void load();
     return () => controller.abort();
-  }, [queryString, requestKey, pathname, router]);
+  }, [queryString, requestKey, pathname, router, buyer]);
 
   function filter(value: string) {
     const params = new URLSearchParams(queryString);
@@ -93,11 +97,11 @@ function OperatorPayments() {
 
   const result = current?.result;
   return <section aria-labelledby="payment-history-title" className="min-w-0 space-y-5">
-    <div><h1 id="payment-history-title">Payment History</h1><p className="mt-2 text-sm text-muted-foreground">Payment records associated with your harvest batches.</p></div>
+    <div><h1 id="payment-history-title">Payment History</h1><p className="mt-2 text-sm text-muted-foreground">{buyer ? "Track payments for your crop orders." : "Payment records associated with your harvest batches."}</p></div>
     <div className="grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto]">
       <div><label htmlFor="payments-status" className="text-sm font-medium">Payment status</label>
         <select id="payments-status" value={status} onChange={(event) => filter(event.target.value)} className={controlClass}>
-          <option value="">All payment statuses</option>
+          <option value="">All</option>
           {PAYMENT_HISTORY_STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
         </select>
       </div>
@@ -109,21 +113,35 @@ function OperatorPayments() {
     </div> : result && <>
       {result.data.length === 0 ? <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">No payment records yet.</p> : <>
         <p className="text-sm text-muted-foreground">{number.format(result.meta.total)} payments · Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</p>
-        <div className="table-panel">
-          <table className="w-full min-w-[1000px] border-collapse text-left text-sm">
-            <caption className="sr-only">Payment history for your harvest batches</caption>
-            <thead className="bg-background/80 text-muted-foreground"><tr>{["Transaction ID", "Order ID", "Crop", "Buyer email", "Amount", "Payment status", "Date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
+        <div className={buyer ? "table-panel hidden md:block" : "table-panel"}>
+          <table className={`w-full ${buyer ? "min-w-[760px]" : "min-w-[1000px]"} border-collapse text-left text-sm`}>
+            <caption className="sr-only">{buyer ? "Payment history for your crop orders" : "Payment history for your harvest batches"}</caption>
+            <thead className="bg-background/80 text-muted-foreground"><tr>{(buyer ? ["Transaction ID", "Crop", "Payment method", "Amount", "Payment status", "Date"] : ["Transaction ID", "Order ID", "Crop", "Buyer email", "Amount", "Payment status", "Date"]).map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
             <tbody className="divide-y">{result.data.map((payment) => <tr key={`${payment.orderId}:${payment.tranId}:${payment.createdAt}`}>
               <th scope="row" className="max-w-64 break-all px-4 py-3.5 font-mono text-xs font-medium">{payment.tranId}</th>
-              <td className="px-4 py-3.5 font-mono text-xs">{payment.orderId}</td>
+              {!buyer && <td className="px-4 py-3.5 font-mono text-xs">{payment.orderId}</td>}
               <td className="px-4 py-3.5">{payment.cropName}</td>
-              <td className="max-w-64 break-all px-4 py-3.5">{payment.buyerEmail}</td>
+              <td className="max-w-64 break-all px-4 py-3.5">{buyer ? paymentMethod(payment) : "buyerEmail" in payment ? payment.buyerEmail : ""}</td>
               <td className="whitespace-nowrap px-4 py-3.5">{money.format(payment.amount)}</td>
               <td className="px-4 py-3.5"><span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium ${badgeStyles[payment.status]}`}>{payment.status}</span></td>
               <td className="whitespace-nowrap px-4 py-3.5"><time dateTime={payment.createdAt}>{date.format(new Date(payment.createdAt))}</time></td>
             </tr>)}</tbody>
           </table>
         </div>
+        {buyer && <ul aria-label="Payment history" className="space-y-3 md:hidden">
+          {result.data.map((payment) => <li key={`${payment.orderId}:${payment.tranId}:${payment.createdAt}`} className="space-y-4 rounded-2xl border bg-card p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <h2 className="min-w-0 break-words text-base font-semibold">{payment.cropName}</h2>
+              <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${badgeStyles[payment.status]}`}>{payment.status}</span>
+            </div>
+            <dl className="space-y-3 text-sm">
+              <div><dt className="text-muted-foreground">Transaction ID</dt><dd className="mt-1 break-all font-mono text-xs">{payment.tranId}</dd></div>
+              <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Amount</dt><dd className="font-medium">{money.format(payment.amount)}</dd></div>
+              <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Payment method</dt><dd className="break-all">{paymentMethod(payment)}</dd></div>
+              <div className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">Date</dt><dd><time dateTime={payment.createdAt}>{date.format(new Date(payment.createdAt))}</time></dd></div>
+            </dl>
+          </li>)}
+        </ul>}
       </>}
       {result.meta.totalPages > 0 && <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="outline" className="min-h-11" disabled={loading || result.meta.page <= 1} onClick={() => goToPage(result.meta.page - 1)}>Previous</Button>
@@ -132,4 +150,8 @@ function OperatorPayments() {
       </div>}
     </>}
   </section>;
+}
+
+function paymentMethod(payment: PaymentsResult["data"][number]) {
+  return ("cardType" in payment && payment.cardType?.trim()) || "Not available";
 }

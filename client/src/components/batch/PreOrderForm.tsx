@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { z } from "zod";
+import { CheckoutFeedback, usePaymentCheckout } from "@/components/payment/PaymentCheckout";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
 import { getAccessToken, useSession } from "@/lib/auth-client";
 import { getBatchAvailability } from "@/lib/batch-availability";
@@ -11,7 +12,7 @@ import type { BatchDetails } from "@/types/batch";
 
 const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" });
 const controlClassName = "form-control mt-2";
-type Field = "quantity" | "phone" | "address" | "district";
+type Field = "quantity" | "phone" | "address" | "district" | "postcode";
 
 const orderResponseSchema = z.object({
   success: z.literal(true),
@@ -26,6 +27,7 @@ type CreatedOrder = z.infer<typeof orderResponseSchema>["data"];
 
 export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; referenceTime: number }) {
   const id = useId();
+  const checkout = usePaymentCheckout();
   const router = useRouter();
   const { data: session, isPending: sessionPending, error: sessionError, refetch } = useSession();
   const submissionLock = useRef(false);
@@ -42,6 +44,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [district, setDistrict] = useState("");
+  const [postcode, setPostcode] = useState("");
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [now, setNow] = useState(referenceTime);
 
@@ -68,6 +71,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
     phone: /^(?:\+?880|0)1[3-9]\d{8}$/.test(phone.trim()) ? "" : "Enter a valid Bangladesh mobile number, such as 01712345678.",
     address: address.trim().length >= 10 && address.trim().length <= 500 ? "" : "Enter a delivery address between 10 and 500 characters.",
     district: BANGLADESH_DISTRICTS.some((value) => value === district) ? "" : "Choose a delivery district.",
+    postcode: /^[0-9]{4}$/.test(postcode.trim()) ? "" : "Enter exactly four digits (0–9) for the delivery postcode.",
   };
   const subtotal = quantityValid ? Math.round(amount * batch.pricePerKg * 100) / 100 : null;
   const total = subtotal === null ? null : Math.round((subtotal + batch.deliveryCharge) * 100) / 100;
@@ -93,7 +97,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
     if (blocked || !buyer) return;
 
     setSubmitError("");
-    setTouched({ quantity: true, phone: true, address: true, district: true });
+    setTouched({ quantity: true, phone: true, address: true, district: true, postcode: true });
     const invalid = (Object.keys(errors) as Field[]).find((field) => errors[field]);
     if (invalid) {
       event.currentTarget.querySelector<HTMLElement>(`[name="${invalid}"]`)?.focus();
@@ -139,6 +143,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
           buyerPhone: phone.trim(),
           deliveryAddress: address.trim(),
           deliveryDistrict: district,
+          deliveryPostcode: postcode.trim(),
         }),
         cache: "no-store",
         redirect: "error",
@@ -178,6 +183,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
         return;
       }
       setOrder(result.data.data);
+      await checkout.start(result.data.data._id);
     } catch {
       if (postStarted) {
         setOutcomeUnknown(true);
@@ -201,7 +207,9 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
           <div className="flex justify-between gap-2"><dt>Order status</dt><dd className="capitalize">{order.status}</dd></div>
           <div className="flex justify-between gap-2"><dt>Payment status</dt><dd className="capitalize">{order.paymentStatus}</dd></div>
         </dl>
-        <p className="text-sm text-muted-foreground">Your pre-order is pending and unpaid. No payment has been initiated.</p>
+        <p className="text-sm text-muted-foreground">Your pre-order is saved. Payment will be verified by the server after checkout.</p>
+        <CheckoutFeedback state={checkout.state} />
+        <Link href="/dashboard/user/orders" prefetch={false} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">My Orders</Link>
       </section>
     );
   }
@@ -272,6 +280,17 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
           </select>
           {errorMessage("district")}
         </div>
+        <div>
+          <label htmlFor={`${id}-postcode`} className="text-sm font-medium">Delivery Postcode</label>
+          <input
+            id={`${id}-postcode`} name="postcode" type="text" inputMode="numeric"
+            autoComplete="postal-code" required maxLength={4} value={postcode}
+            onChange={(event) => setPostcode(event.target.value)} onBlur={() => markTouched("postcode")}
+            aria-invalid={showError("postcode")} aria-describedby={showError("postcode") ? `${id}-postcode-error` : undefined}
+            className={controlClassName}
+          />
+          {errorMessage("postcode")}
+        </div>
       </fieldset>
       <div aria-live="polite" aria-atomic="true" className="rounded-xl border border-primary/10 bg-secondary/50 p-4">
         <dl className="space-y-3 text-sm">
@@ -282,7 +301,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
       </div>
       {submitError && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{submitError}</p>}
       {needsRefresh && <a href={returnPath} className="inline-flex min-h-11 items-center text-primary underline">Reload batch availability</a>}
-      {outcomeUnknown && <Link href="/dashboard" prefetch={false} className="inline-flex min-h-11 items-center text-primary underline">Check your orders in Dashboard</Link>}
+      {outcomeUnknown && <Link href="/dashboard/user/orders" prefetch={false} className="inline-flex min-h-11 items-center text-primary underline">Check your orders in Dashboard</Link>}
       <button type="submit" disabled={blocked || !buyer} className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{pending ? "Placing pre-order…" : "Place pre-order"}</button>
       {!sessionPending && !sessionError && (!session?.user || needsLogin) && (
         <Link href={loginHref} prefetch={false} className="flex min-h-11 items-center justify-center rounded-full border border-primary/25 px-4 text-center text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">

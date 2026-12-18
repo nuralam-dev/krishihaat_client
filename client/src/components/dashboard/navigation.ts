@@ -6,7 +6,7 @@ export const dashboardNavigation = {
   user: {
     label: "Buyer",
     overviewHref: "/dashboard/buyer",
-    links: [{ href: "/dashboard/buyer", label: "Buyer overview", icon: ShoppingBag }, { href: "/dashboard/profile", label: "Profile", icon: UserRound }],
+    links: [{ href: "/dashboard/buyer", label: "Buyer overview", icon: ShoppingBag }, { href: "/dashboard/user/orders", label: "My Orders", icon: ClipboardList }, { href: "/dashboard/user/payments", label: "Payment History", icon: WalletCards }, { href: "/dashboard/profile", label: "Profile", icon: UserRound }],
   },
   operator: {
     label: "Operator",
