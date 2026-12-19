@@ -2,36 +2,30 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { CircleAlert, Inbox, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAccessToken } from "@/lib/auth-client";
 import {
   getOperatorOrders, ORDER_STATUSES, PAYMENT_STATUSES, parseOperatorOrdersQuery,
-  type OperatorOrdersResult, type OrderStatus, type PaymentStatus,
+  type OperatorOrdersResult,
 } from "@/lib/operator-orders";
 import { useDashboard } from "./DashboardGuard";
+import { DashboardPagination } from "./DashboardPagination";
+import { EmptyState } from "./EmptyState";
+import { StatusBadge } from "./StatusBadge";
 
 const money = new Intl.NumberFormat("en-BD", { style: "currency", currency: "BDT" });
 const number = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat("en-BD", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
-const controlClass = "form-control mt-2";
-const badgeStyles: Record<OrderStatus | PaymentStatus, string> = {
-  pending: "bg-muted text-muted-foreground", confirmed: "bg-secondary text-secondary-foreground",
-  dispatched: "bg-secondary text-secondary-foreground", delivered: "bg-primary/10 text-primary",
-  failed: "bg-destructive/10 text-destructive", cancelled: "bg-destructive/10 text-destructive",
-  unpaid: "bg-muted text-muted-foreground", paid: "bg-primary/10 text-primary",
-  refund_pending: "bg-accent text-accent-foreground",
-};
+const controlClass = "form-control";
 type LoadState = { key: string; result: OperatorOrdersResult; error?: never } | { key: string; error: string; result?: never };
 
 function OrdersSkeleton() {
   return <div role="status" aria-label="Loading orders" className="space-y-3">
     <span className="sr-only">Loading orders…</span>
+    <div aria-hidden="true" className="h-36 rounded-2xl bg-muted motion-safe:animate-pulse" />
     {Array.from({ length: 5 }, (_, index) => <div key={index} aria-hidden="true" className="h-20 rounded-xl bg-muted motion-safe:animate-pulse" />)}
   </div>;
-}
-
-function StatusBadge({ value }: { value: OrderStatus | PaymentStatus }) {
-  return <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium capitalize ${badgeStyles[value]}`}>{value.replaceAll("_", " ")}</span>;
 }
 
 export function ManageOrders() {
@@ -99,40 +93,56 @@ function OperatorOrders() {
   }
 
   const result = current?.result;
+  const filtersActive = Boolean(status || paymentStatus);
   return <section aria-labelledby="manage-orders-title" className="min-w-0 space-y-5">
     <div><h1 id="manage-orders-title">Manage Orders</h1><p className="mt-2 text-sm text-muted-foreground">Orders for your harvest batches. Order status follows harvest batch status changes.</p></div>
-    <div className="grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
-      <div><label htmlFor="orders-status" className="text-sm font-medium">Order status</label>
-        <select id="orders-status" value={status} onChange={(event) => filter("status", event.target.value)} className={controlClass}>
-          <option value="">All order statuses</option>
-          {ORDER_STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
-        </select>
+    <div className="rounded-2xl border bg-card p-4 text-card-foreground sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal className="size-4 text-primary" aria-hidden="true" />Filters</h2>
+        {filtersActive && <span className="rounded-full border border-primary/15 bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">Filters active</span>}
       </div>
-      <div><label htmlFor="orders-payment-status" className="text-sm font-medium">Payment status</label>
-        <select id="orders-payment-status" value={paymentStatus} onChange={(event) => filter("paymentStatus", event.target.value)} className={controlClass}>
-          <option value="">All payment statuses</option>
-          {PAYMENT_STATUSES.map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
-        </select>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="space-y-1.5">
+          <label htmlFor="orders-status" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Order status</label>
+          <select id="orders-status" value={status} onChange={(event) => filter("status", event.target.value)} className={controlClass}>
+            <option value="">All order statuses</option>
+            {ORDER_STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <label htmlFor="orders-payment-status" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment status</label>
+          <select id="orders-payment-status" value={paymentStatus} onChange={(event) => filter("paymentStatus", event.target.value)} className={controlClass}>
+            <option value="">All payment statuses</option>
+            {PAYMENT_STATUSES.map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
+          </select>
+        </div>
+        <Button type="button" variant="outline" className="min-h-11 self-end" disabled={!filtersActive} onClick={resetFilters}>Reset filters</Button>
       </div>
-      <Button type="button" variant="outline" className="min-h-11 self-end" onClick={resetFilters}>Reset filters</Button>
     </div>
-    {loading ? <OrdersSkeleton /> : current.error ? <div className="space-y-3 rounded-2xl border bg-card p-5">
-      <p role="alert" className="text-destructive">{current.error}</p>
-      <Button type="button" className="min-h-11" onClick={() => setRetry((value) => value + 1)}>Retry</Button>
+    {loading ? <OrdersSkeleton /> : current.error ? <div role="alert" className="flex flex-col gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 gap-3">
+        <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
+        <div className="min-w-0"><p className="font-medium text-foreground">Unable to load orders</p><p className="mt-1 break-words text-sm text-muted-foreground">{current.error}</p></div>
+      </div>
+      <Button type="button" className="min-h-11 shrink-0" onClick={() => setRetry((value) => value + 1)}>Retry</Button>
     </div> : result && <>
-      {result.data.length === 0 ? <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">{status || paymentStatus ? "No orders match these filters." : "You don’t have any orders yet."}</p> : <>
+      {result.data.length === 0 ? (filtersActive
+        ? <EmptyState icon={Inbox} title="No orders match these filters" description="Adjust or reset the filters to see more orders."
+            action={<Button type="button" variant="outline" className="min-h-11" onClick={resetFilters}>Reset filters</Button>} />
+        : <EmptyState icon={Inbox} title="No orders yet" description="Orders placed on your open harvest batches will appear here." />)
+       : <>
         <p className="text-sm text-muted-foreground">{number.format(result.meta.total)} orders · Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</p>
         <div className="table-panel">
           <table className="w-full min-w-[1100px] border-collapse text-left text-sm">
             <caption className="sr-only">Orders for your harvest batches</caption>
-            <thead className="bg-background/80 text-muted-foreground"><tr>{["Order ID", "Buyer", "Batch title", "Crop", "Quantity", "Total amount", "Payment status", "Order status", "Order date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
-            <tbody className="divide-y">{result.data.map((order) => <tr key={order._id}>
-              <th scope="row" className="px-4 py-3.5 font-mono text-xs font-medium">{order._id}</th>
-              <td className="max-w-48 break-words px-4 py-3.5">{order.buyerName}</td>
+            <thead className="bg-muted/40 text-muted-foreground"><tr>{["Order ID", "Buyer", "Batch title", "Crop", "Quantity", "Total amount", "Payment status", "Order status", "Order date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">{heading}</th>)}</tr></thead>
+            <tbody className="divide-y">{result.data.map((order) => <tr key={order._id} className="motion-safe:transition-colors hover:bg-secondary/50">
+              <th scope="row" className="max-w-40 break-all px-4 py-3.5 font-mono text-xs font-medium">{order._id}</th>
+              <td className="max-w-48 break-words px-4 py-3.5 font-medium">{order.buyerName}</td>
               <td className="max-w-64 break-words px-4 py-3.5">{order.batchTitle}</td>
               <td className="px-4 py-3.5">{order.cropName}</td>
-              <td className="whitespace-nowrap px-4 py-3.5">{number.format(order.quantityKg)} kg</td>
-              <td className="whitespace-nowrap px-4 py-3.5">{money.format(order.totalAmount)}</td>
+              <td className="whitespace-nowrap px-4 py-3.5 tabular-nums">{number.format(order.quantityKg)} kg</td>
+              <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-primary tabular-nums">{money.format(order.totalAmount)}</td>
               <td className="px-4 py-3.5"><StatusBadge value={order.paymentStatus} /></td>
               <td className="px-4 py-3.5"><StatusBadge value={order.status} /></td>
               <td className="whitespace-nowrap px-4 py-3.5"><time dateTime={order.createdAt}>{date.format(new Date(order.createdAt))}</time></td>
@@ -140,11 +150,7 @@ function OperatorOrders() {
           </table>
         </div>
       </>}
-      {result.meta.totalPages > 0 && <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button type="button" variant="outline" className="min-h-11" disabled={loading || result.meta.page <= 1} onClick={() => goToPage(result.meta.page - 1)}>Previous</Button>
-        <span aria-current="page" aria-live="polite" className="text-sm text-muted-foreground">Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</span>
-        <Button type="button" variant="outline" className="min-h-11" disabled={loading || result.meta.page >= result.meta.totalPages} onClick={() => goToPage(result.meta.page + 1)}>Next</Button>
-      </div>}
+      <DashboardPagination page={result.meta.page} totalPages={result.meta.totalPages} disabled={loading} label="Orders" onChange={goToPage} />
     </>}
   </section>;
 }

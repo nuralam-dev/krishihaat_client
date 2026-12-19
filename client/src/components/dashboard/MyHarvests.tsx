@@ -3,16 +3,20 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { CheckCircle2, CircleAlert, Pencil, Sprout } from "lucide-react";
 import { z } from "zod";
 import { getAccessToken } from "@/lib/auth-client";
 import { harvestResponseMessage } from "@/lib/harvest-response";
 import { deleteHarvest, harvestApiUrl, updateHarvestStatus } from "@/lib/harvest-api";
 import { BatchImage } from "@/components/batch/BatchCard";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { getHarvestStatusTransitions } from "@/lib/harvest-status";
 import type { BatchNextStatus } from "@/types/batch";
 import { useDashboard } from "./DashboardGuard";
+import { DashboardPagination } from "./DashboardPagination";
+import { EmptyState } from "./EmptyState";
+import { StatusBadge } from "./StatusBadge";
 
 const resultSchema = z.object({
   success: z.literal(true),
@@ -29,7 +33,7 @@ const number = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat("en-BD", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
 
 function Skeleton() {
-  return <div role="status" aria-label="Loading harvests" className="space-y-3"><span className="sr-only">Loading harvests…</span>{Array.from({ length: 5 }, (_, i) => <div key={`harvest-skeleton-${i}`} aria-hidden="true" className="h-20 animate-pulse rounded-xl bg-muted" />)}</div>;
+  return <div role="status" aria-label="Loading harvests" className="space-y-3"><span className="sr-only">Loading harvests…</span><div aria-hidden="true" className="h-11 w-56 max-w-full rounded-lg bg-muted motion-safe:animate-pulse" />{Array.from({ length: 5 }, (_, i) => <div key={`harvest-skeleton-${i}`} aria-hidden="true" className="h-20 animate-pulse rounded-xl bg-muted" />)}</div>;
 }
 
 export function MyHarvests() {
@@ -57,7 +61,9 @@ export function MyHarvests() {
   const busy = deleting || updatingStatus;
   const canManageHarvests = profile.role === "operator" && profile.isVerified;
   const feedback = actionSuccess || successMessage;
-  const successNotice = feedback && <p role="status" className="rounded-lg bg-secondary p-3 text-secondary-foreground">{feedback}</p>;
+  const successNotice = feedback && <p role="status" className="flex items-start gap-2.5 rounded-2xl border border-primary/15 bg-secondary/70 p-3.5 text-sm font-medium text-secondary-foreground">
+    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />{feedback}
+  </p>;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,8 +156,16 @@ export function MyHarvests() {
     router.push(`${pathname}?${params.toString()}`);
   }, [search, pathname, router]);
 
-  if (loading) return <section className="min-w-0 space-y-5"><h1>My harvests</h1>{successNotice}<Skeleton /></section>;
-  if (error) return <section className="space-y-5 rounded-2xl border bg-card p-5 sm:p-6"><h1>My harvests</h1>{successNotice}<p role="alert" className="text-destructive">{error}</p><Button type="button" onClick={() => setRetry((n) => n + 1)} className="min-h-11">Retry</Button></section>;
+  if (loading) return <section className="min-w-0 space-y-5"><div><h1>My harvests</h1><p className="mt-2 text-sm text-muted-foreground">All harvest batches associated with your operator account.</p></div>{successNotice}<Skeleton /></section>;
+  if (error) return <section role="alert" className="min-w-0 space-y-5"><div><h1>My harvests</h1><p className="mt-2 text-sm text-muted-foreground">All harvest batches associated with your operator account.</p></div>{successNotice}
+    <div className="flex flex-col gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 gap-3">
+        <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
+        <div className="min-w-0"><p className="font-medium text-foreground">Unable to load your harvests</p><p className="mt-1 break-words text-sm text-muted-foreground">{error}</p></div>
+      </div>
+      <Button type="button" className="min-h-11 shrink-0" onClick={() => setRetry((n) => n + 1)}>Retry</Button>
+    </div>
+  </section>;
   if (!result) return null;
   const { data, meta } = result;
 
@@ -160,27 +174,30 @@ export function MyHarvests() {
       <div><h1 id="my-harvests-title">My harvests</h1><p className="mt-2 text-sm text-muted-foreground">All harvest batches associated with your operator account.</p></div>
       {successNotice}
       {data.length === 0 ? (
-        <div className="rounded-2xl border bg-card p-6 text-card-foreground"><p role="status">You don’t have any harvest batches yet.</p></div>
+        <EmptyState icon={Sprout} title="No harvest batches yet" description="Publish a harvest so buyers can discover and order from it."
+          action={canManageHarvests
+            ? <Link href="/dashboard/operator/add-harvest" prefetch={false} className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>Add harvest</Link>
+            : <p className="text-sm text-muted-foreground">Only verified operators can add harvests.</p>} />
       ) : (
         <>
           <p className="text-sm text-muted-foreground">{meta.total.toLocaleString("en-BD")} batches · Page {meta.page} of {Math.max(meta.totalPages, 1)}</p>
           <div className="table-panel">
             <table className="w-full min-w-[850px] border-collapse text-left text-sm">
               <caption className="sr-only">Your harvest batches</caption>
-              <thead className="bg-background/80 text-muted-foreground"><tr>{["Harvest", "Crop", "Harvest date", "Total / available", "Price per kg", "Status", "Actions"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-xs font-semibold">{heading}</th>)}</tr></thead>
+              <thead className="bg-muted/40 text-muted-foreground"><tr>{["Harvest", "Crop", "Harvest date", "Total / available", "Price per kg", "Status", "Actions"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">{heading}</th>)}</tr></thead>
               <tbody className="divide-y">
                 {data.map((batch) => {
                   const parsedDate = new Date(batch.harvestDate);
                   const validDate = Number.isFinite(parsedDate.getTime());
-                  return <tr key={`batch-${batch._id}`}>
-                    <th scope="row" className="px-4 py-3 font-medium"><div className="flex min-w-56 items-center gap-3"><div className="w-20 overflow-hidden rounded-lg"><BatchImage src={batch.image} cropName={batch.cropName} sizes="80px" /></div><span className="max-w-64">{batch.title}</span></div></th>
+                  return <tr key={`batch-${batch._id}`} className="motion-safe:transition-colors hover:bg-secondary/50">
+                    <th scope="row" className="px-4 py-3 font-medium"><div className="flex min-w-56 items-center gap-3"><div className="w-20 shrink-0 overflow-hidden rounded-lg"><BatchImage src={batch.image} cropName={batch.cropName} sizes="80px" /></div><span className="max-w-64">{batch.title}</span></div></th>
                     <td className="px-4 py-3">{batch.cropName}</td>
                     <td className="whitespace-nowrap px-4 py-3">{validDate ? <time dateTime={parsedDate.toISOString()}>{date.format(parsedDate)}</time> : "Date unavailable"}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{number.format(batch.totalKg)} / {number.format(batch.availableKg)} kg</td>
-                    <td className="whitespace-nowrap px-4 py-3">{money.format(batch.pricePerKg)}</td>
-                    <td className="px-4 py-3"><span className="rounded-full bg-muted px-3 py-1 font-medium">{batch.status}</span></td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">{number.format(batch.totalKg)} / {number.format(batch.availableKg)} kg</td>
+                    <td className="whitespace-nowrap px-4 py-3 tabular-nums">{money.format(batch.pricePerKg)}</td>
+                    <td className="px-4 py-3"><StatusBadge value={batch.status} /></td>
                     <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-2">
-                      {profile.role === "operator" && profile.isVerified && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className="inline-flex min-h-11 items-center rounded-xl border border-primary/20 px-4 font-medium text-primary hover:bg-secondary motion-safe:transition-colors">Edit</Link>}
+                      {canManageHarvests && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className={buttonVariants({ variant: "outline", className: "min-h-11 gap-1.5 px-3" })}><Pencil className="size-4" aria-hidden="true" />Edit</Link>}
                       {canManageHarvests && <HarvestStatusAction key={`${batch._id}-${batch.status}`} batch={batch} pending={busy} onChange={(nextStatus) => {
                         if (mutationLock.current) return;
                         setStatusError("");
@@ -193,11 +210,7 @@ export function MyHarvests() {
               </tbody>
             </table>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button type="button" variant="outline" className="min-h-11" disabled={meta.page <= 1 || loading || busy} onClick={() => goToPage(meta.page - 1)}>Previous</Button>
-            <span aria-current="page" aria-live="polite" className="text-sm text-muted-foreground">Page {meta.page} of {Math.max(meta.totalPages, 1)}</span>
-            <Button type="button" variant="outline" className="min-h-11" disabled={meta.page >= meta.totalPages || loading || busy} onClick={() => goToPage(meta.page + 1)}>Next</Button>
-          </div>
+          <DashboardPagination page={meta.page} totalPages={Math.max(meta.totalPages, 1)} disabled={loading || busy} label="Harvests" onChange={goToPage} />
         </>
       )}
       {statusChange && <ConfirmationDialog

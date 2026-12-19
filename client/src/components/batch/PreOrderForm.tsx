@@ -7,6 +7,7 @@ import { z } from "zod";
 import { CheckoutFeedback, usePaymentCheckout } from "@/components/payment/PaymentCheckout";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
 import { getAccessToken, useSession } from "@/lib/auth-client";
+import { harvestApiUrl } from "@/lib/harvest-api";
 import { getBatchAvailability } from "@/lib/batch-availability";
 import type { BatchDetails } from "@/types/batch";
 
@@ -113,11 +114,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
     setPending(true);
     let postStarted = false;
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL?.trim()
-        || (process.env.NODE_ENV === "development" ? "http://localhost:5001" : undefined);
-      if (!baseUrl) throw new Error("API is not configured");
-      const base = new URL(baseUrl);
-      if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) throw new Error("Invalid API origin");
+      const orderApiUrl = harvestApiUrl("/api/orders");
       let token: string;
       try {
         token = await getAccessToken();
@@ -134,7 +131,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
       }
 
       postStarted = true;
-      const response = await fetch(new URL("/api/orders", base), {
+      const response = await fetch(orderApiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -225,7 +222,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
       className="min-w-0 space-y-5 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6"
     >
       <h2 id={`${id}-heading`} className="text-xl font-semibold tracking-tight text-primary">Pre-order this harvest</h2>
-      <p id={`${id}-notice`} className="text-sm text-muted-foreground">Review your quantity and delivery details. The server confirms the final total when your pre-order is created.</p>
+      <p id={`${id}-notice`} className="text-sm text-muted-foreground">Review your quantity and delivery details. The server confirms the final total when your pre-order is created, then opens Stripe checkout.</p>
       {unavailable && <p role="status" className="rounded-lg bg-muted p-3 text-sm">{unavailableMessage}</p>}
       {roleBlocked && <p role="status" className="rounded-lg bg-muted p-3 text-sm">Only buyer accounts can place pre-orders. Ordering is unavailable for operator and admin accounts.</p>}
       {sessionPending && <p role="status" className="text-sm text-muted-foreground">Checking your account…</p>}
@@ -302,7 +299,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
       {submitError && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{submitError}</p>}
       {needsRefresh && <a href={returnPath} className="inline-flex min-h-11 items-center text-primary underline">Reload batch availability</a>}
       {outcomeUnknown && <Link href="/dashboard/user/orders" prefetch={false} className="inline-flex min-h-11 items-center text-primary underline">Check your orders in Dashboard</Link>}
-      <button type="submit" disabled={blocked || !buyer} className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{pending ? "Placing pre-order…" : "Place pre-order"}</button>
+      <button type="submit" disabled={blocked || !buyer} className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{pending ? "Placing pre-order…" : "Pre-order & Pay with Stripe"}</button>
       {!sessionPending && !sessionError && (!session?.user || needsLogin) && (
         <Link href={loginHref} prefetch={false} className="flex min-h-11 items-center justify-center rounded-full border border-primary/25 px-4 text-center text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           Log in to pre-order

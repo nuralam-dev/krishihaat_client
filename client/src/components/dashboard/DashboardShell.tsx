@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Leaf, X } from "lucide-react";
+import { Leaf, ShieldAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDashboard } from "./DashboardGuard";
 import { DashboardHeader } from "./DashboardHeader";
@@ -42,10 +42,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <DashboardHeader collapsed={collapsed} onToggleSidebar={() => setCollapsed((value) => !value)}
         mobileOpen={mobileOpen} onOpenMobile={() => setMobilePath(pathname)} mobileToggleRef={mobileToggleRef} />
       <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[100rem] space-y-6 px-4 py-6 outline-none sm:p-6 xl:p-8">
-        {profile.role === "operator" && !profile.isVerified && <div role="status" className="rounded-xl border border-accent/30 bg-accent/10 p-4 sm:p-5">
-          <p className="font-medium">Admin verification required</p>
-          <p className="mt-1 text-sm">Your operator account is not verified. An admin must verify your account.</p>
-          <Button type="button" variant="outline" onClick={refreshProfile} className="mt-3 min-h-11">Refresh verification status</Button>
+        {profile.role === "operator" && !profile.isVerified && <div role="status" className="flex flex-col gap-4 rounded-2xl border border-accent/50 bg-accent/10 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground"><ShieldAlert className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Verification required</p>
+            <p className="mt-1 text-sm text-muted-foreground">Your operator account is awaiting admin verification. Publishing harvests and other write actions stay locked until an admin verifies your account.</p>
+          </div>
+          <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={refreshProfile}>Refresh status</Button>
         </div>}
         {children}
       </main>

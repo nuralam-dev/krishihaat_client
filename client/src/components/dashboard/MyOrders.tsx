@@ -51,7 +51,7 @@ function BuyerOrders() {
   function paymentAction(order: BuyerOrder) {
     if (order.status !== "pending" || order.paymentStatus !== "unpaid") return null;
     return <Button type="button" className="min-h-11" disabled={checkout.busy || (checkout.state?.orderId === order._id && checkout.state.uncertain)} onClick={() => { void checkout.start(order._id); }}>
-      {checkout.busy && checkout.state?.orderId === order._id ? "Opening secure checkout…" : "Pay Now"}
+      {checkout.busy && checkout.state?.orderId === order._id ? "Opening secure checkout…" : "Pay with Stripe"}
       <span className="sr-only"> for {order.batchTitle}</span>
     </Button>;
   }

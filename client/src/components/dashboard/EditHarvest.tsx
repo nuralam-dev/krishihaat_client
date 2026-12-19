@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { CircleAlert, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAccessToken } from "@/lib/auth-client";
 import { harvestApiUrl } from "@/lib/harvest-api";
@@ -13,11 +14,18 @@ import { useDashboard } from "./DashboardGuard";
 export function EditHarvest({ batchId }: { batchId: string }) {
   const { profile, refreshProfile } = useDashboard();
   if (profile.role !== "operator" || !profile.isVerified) {
-    return <section className="space-y-4 rounded-2xl border bg-card p-6">
-      <h1>Edit harvest</h1>
-      <p role="alert">Only verified operators can edit harvests. Your account must be verified by an admin.</p>
-      {profile.role === "operator" && <Button variant="outline" onClick={refreshProfile}>Refresh verification status</Button>}
-      <p><Link href="/dashboard/operator/my-harvests" className="text-primary underline">Cancel</Link></p>
+    return <section className="flex flex-col gap-4 rounded-2xl border border-accent/50 bg-accent/10 p-5 sm:p-6">
+      <div className="flex gap-3">
+        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-accent-foreground" aria-hidden="true" />
+        <div className="min-w-0">
+          <h1>Edit harvest</h1>
+          <p role="alert" className="mt-2 text-sm text-muted-foreground">Only verified operators can edit harvests. Your account must be verified by an admin.</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        {profile.role === "operator" && <Button variant="outline" className="min-h-11" onClick={refreshProfile}>Refresh verification status</Button>}
+        <Link href="/dashboard/operator/my-harvests" className="inline-flex min-h-11 items-center text-primary underline">Cancel</Link>
+      </div>
     </section>;
   }
   return <OwnedHarvestLoader key={batchId} batchId={batchId} />;
@@ -62,10 +70,25 @@ function OwnedHarvestLoader({ batchId }: { batchId: string }) {
     return () => controller.abort();
   }, [batchId, attempt]);
 
-  if (loading) return <section className="space-y-4"><h1>Edit harvest</h1><p role="status">Loading harvest…</p><Link href="/dashboard/operator/my-harvests" className="text-primary underline">Cancel</Link></section>;
-  if (error) return <section className="space-y-4 rounded-2xl border bg-card p-6">
-    <h1>Edit harvest</h1><p role="alert" className="text-destructive">{error}</p>
-    <Button type="button" variant="outline" onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
+  if (loading) return <section role="status" aria-busy="true" className="min-w-0 space-y-5">
+    <div><h1>Edit harvest</h1><p className="mt-2 text-sm text-muted-foreground">Update your open harvest. Only changed fields will be saved.</p></div>
+    <div className="space-y-3 rounded-2xl border bg-card p-5 sm:p-6">
+      <div aria-hidden="true" className="h-4 w-40 max-w-full rounded-md bg-muted motion-safe:animate-pulse" />
+      <div aria-hidden="true" className="h-11 w-full rounded-xl bg-muted motion-safe:animate-pulse" />
+      <div aria-hidden="true" className="h-11 w-full rounded-xl bg-muted motion-safe:animate-pulse" />
+      <span className="sr-only">Loading harvest…</span>
+    </div>
+    <p><Link href="/dashboard/operator/my-harvests" className="text-primary underline">Cancel</Link></p>
+  </section>;
+  if (error) return <section className="min-w-0 space-y-5">
+    <div><h1>Edit harvest</h1><p className="mt-2 text-sm text-muted-foreground">Update your open harvest. Only changed fields will be saved.</p></div>
+    <div role="alert" className="flex flex-col gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 gap-3">
+        <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
+        <div className="min-w-0"><p className="font-medium text-foreground">Unable to load this harvest</p><p className="mt-1 break-words text-sm text-muted-foreground">{error}</p></div>
+      </div>
+      <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
+    </div>
     <p><Link href="/dashboard/operator/my-harvests" className="text-primary underline">Cancel</Link></p>
   </section>;
   return batch ? <HarvestForm key={`${batchId}-${attempt}`} batch={batch} onReload={() => setAttempt((value) => value + 1)} /> : null;

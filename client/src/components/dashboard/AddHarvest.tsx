@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, CircleAlert, ShieldAlert } from "lucide-react";
 import { z } from "zod";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
@@ -25,10 +26,15 @@ const controlClass = "form-control mt-2";
 export function AddHarvest() {
   const { profile, refreshProfile } = useDashboard();
   if (profile.role !== "operator" || !profile.isVerified) {
-    return <section className="space-y-4 rounded-2xl border bg-card p-6">
-      <h1>Add harvest</h1>
-      <p role="alert">Only verified operators can add harvests. Your account must be verified by an admin.</p>
-      {profile.role === "operator" && <Button variant="outline" onClick={refreshProfile}>Refresh verification status</Button>}
+    return <section className="flex flex-col gap-4 rounded-2xl border border-accent/50 bg-accent/10 p-5 sm:p-6">
+      <div className="flex gap-3">
+        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-accent-foreground" aria-hidden="true" />
+        <div className="min-w-0">
+          <h1>Add harvest</h1>
+          <p role="alert" className="mt-2 text-sm text-muted-foreground">Only verified operators can add harvests. Your account must be verified by an admin before it can publish batches.</p>
+        </div>
+      </div>
+      {profile.role === "operator" && <div><Button variant="outline" className="min-h-11" onClick={refreshProfile}>Refresh verification status</Button></div>}
     </section>;
   }
   return <HarvestForm />;
@@ -212,9 +218,13 @@ export function HarvestForm({ batch, onReload }: { batch?: OwnedHarvest; onReloa
         </div>)}
         <div className="sm:col-span-2"><label htmlFor={`${id}-description`} className="text-sm font-medium">Description</label><textarea {...fieldProps("description")} maxLength={2000} rows={5} />{fieldError("description")}</div>
       </div>
-      {error && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/5 p-3.5 text-sm text-destructive">
+        <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{error}
+      </p>}
       {editing && (conflict || uncertain || writeBlocked) && <Button type="button" variant="outline" onClick={onReload}>Reload harvest</Button>}
-      {success && <p role="status" className="rounded-xl border border-primary/10 bg-secondary/60 p-3 text-secondary-foreground">{success} Opening My harvests…</p>}
+      {success && <p role="status" className="flex items-start gap-2.5 rounded-xl border border-primary/15 bg-secondary/70 p-3.5 text-sm font-medium text-secondary-foreground">
+        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />{success} Opening My harvests…
+      </p>}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" className="min-h-11" disabled={blocked || loading || Boolean(cropError) || !cropAvailable}>{pending ? (editing ? "Saving harvest…" : "Creating harvest…") : success ? (editing ? "Harvest updated" : "Harvest created") : editing ? "Save changes" : "Create harvest"}</Button>
         <Link href="/dashboard/operator/my-harvests" prefetch={false} className={editing ? buttonVariants({ variant: "outline", className: "min-h-11" }) : "inline-flex min-h-11 items-center text-primary underline"}>{editing ? "Cancel" : "My harvests"}</Link>

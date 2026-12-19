@@ -13,11 +13,11 @@ export function usePaymentCheckout() {
   async function start(orderId: string) {
     if (lock.current) return;
     lock.current = true;
-    setState({ orderId, phase: "loading", message: "Preparing secure SSLCommerz sandbox checkout…" });
+    setState({ orderId, phase: "loading", message: "Preparing secure Stripe checkout…" });
     try {
-      const gatewayUrl = await initiatePayment(orderId, getAccessToken);
-      setState({ orderId, phase: "redirecting", message: "Opening secure SSLCommerz sandbox checkout…" });
-      window.location.assign(gatewayUrl);
+      const checkoutUrl = await initiatePayment(orderId, getAccessToken);
+      setState({ orderId, phase: "redirecting", message: "Opening secure Stripe checkout…" });
+      window.location.assign(checkoutUrl);
     } catch (reason) {
       setState({ orderId, phase: "error", uncertain: !(reason instanceof PaymentInitiationError) || reason.uncertain,
         message: reason instanceof PaymentInitiationError ? reason.message : "Checkout could not open. Review your saved order in My Orders before continuing." });

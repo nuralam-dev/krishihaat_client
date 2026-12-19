@@ -1,8 +1,9 @@
 "use client";
 
 import type { RefObject } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDashboard } from "./DashboardGuard";
 import { dashboardNavigation, isDashboardLinkActive } from "./navigation";
@@ -17,6 +18,14 @@ export function DashboardHeader({ collapsed, onToggleSidebar, onOpenMobile, mobi
   const name = profile.name.trim() || "Your account";
   const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   const activeLink = configuration.links.find(({ href }) => isDashboardLinkActive(pathname, href, configuration.overviewHref));
+  type Crumb = { label: string; href?: string };
+  const crumbs: Crumb[] = [{ label: "Home", href: "/" }];
+  if (activeLink?.href === configuration.overviewHref) {
+    crumbs.push({ label: configuration.label });
+  } else {
+    crumbs.push({ label: configuration.label, href: configuration.overviewHref });
+    if (activeLink) crumbs.push({ label: activeLink.label });
+  }
 
   return <header className="sticky top-0 z-30 border-b bg-card/95 text-card-foreground backdrop-blur-sm">
     <div className="mx-auto flex min-h-18 max-w-[100rem] items-center gap-3 px-4 sm:gap-4 sm:px-6 xl:px-8">
@@ -28,15 +37,21 @@ export function DashboardHeader({ collapsed, onToggleSidebar, onOpenMobile, mobi
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} aria-controls="desktop-dashboard-navigation" onClick={onToggleSidebar}>
         {collapsed ? <PanelLeftOpen className="size-5" aria-hidden="true" /> : <PanelLeftClose className="size-5" aria-hidden="true" />}
       </Button>
-      <div className="hidden min-w-0 md:block">
-        <p className="truncate text-sm font-semibold">{activeLink?.label || "Dashboard"}</p>
-        <p className="text-xs text-muted-foreground">{configuration.label} workspace</p>
-      </div>
+      <nav aria-label="Breadcrumb" className="hidden min-w-0 md:block">
+        <ol className="flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-muted-foreground">
+          {crumbs.map((crumb, index) => <li key={crumb.label} className={index === crumbs.length - 1 ? "min-w-0 truncate font-medium text-foreground" : "shrink-0"}>
+            {index > 0 && <ChevronRight className="mr-1.5 inline size-3 align-middle text-border" aria-hidden="true" />}
+            {crumb.href
+              ? <Link href={crumb.href} prefetch={false} className="hover:text-primary motion-safe:transition-colors">{crumb.label}</Link>
+              : crumb.label}
+          </li>)}
+        </ol>
+      </nav>
       <div className="ml-auto flex min-w-0 items-center gap-2.5 sm:gap-3">
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/10 bg-secondary text-xs font-semibold text-primary">{initials}</span>
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-primary/15">{initials}</span>
         <div className="min-w-0 max-w-32 sm:max-w-52">
           <p className="truncate text-sm font-medium" title={name}>{name}</p>
-          <p className="text-xs text-muted-foreground">{configuration.label}</p>
+          <p className="truncate text-[11px] uppercase tracking-wide text-muted-foreground">{configuration.label}</p>
         </div>
         <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-border sm:block" />
         <Button type="button" variant="ghost" disabled={loggingOut} onClick={logout} aria-label={loggingOut ? "Logging out…" : "Logout"} className="min-h-11 shrink-0 gap-2 px-3">

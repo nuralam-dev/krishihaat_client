@@ -98,7 +98,9 @@
 }
 
 @utility table-panel {
-  @apply w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border bg-card text-card-foreground;
+  /* `relative` keeps absolutely positioned sr-only labels inside table cells
+     anchored to this scroll container so they cannot widen the page. */
+  @apply relative w-full min-w-0 max-w-full overflow-x-auto overscroll-x-contain rounded-2xl border bg-card text-card-foreground;
 }
 
 /* Includes padding within the 1280px maximum width. */
