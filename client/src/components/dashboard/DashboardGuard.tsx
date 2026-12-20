@@ -191,7 +191,9 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   // an authenticated backend endpoint that independently authorizes the caller.
   const profile = state.profile;
   const overviewHref = dashboardNavigation[profile.role].overviewHref;
-  const allowed = (profile.role === "user" && (pathname === "/dashboard/user/orders" || pathname === "/dashboard/user/payments")) || pathname === "/dashboard" || pathname === "/dashboard/profile" || pathname === "/dashboard/operator/my-harvests" || pathname === overviewHref || pathname.startsWith(`${overviewHref}/`) || (profile.role === "user" && pathname === "/dashboard/user/orders");
+  // operator/my-harvests is an operator page: without the role check any signed-in
+  // role (e.g. a buyer) could open it, bypassing the role-scoped navigation.
+  const allowed = (profile.role === "user" && (pathname === "/dashboard/user/orders" || pathname === "/dashboard/user/payments")) || pathname === "/dashboard" || pathname === "/dashboard/profile" || (profile.role === "operator" && pathname === "/dashboard/operator/my-harvests") || pathname === overviewHref || pathname.startsWith(`${overviewHref}/`);
 
   return (
     <DashboardContext.Provider value={{ profile, logout, loggingOut, logoutError, refreshProfile }}>

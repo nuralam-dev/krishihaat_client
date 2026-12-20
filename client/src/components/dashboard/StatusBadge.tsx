@@ -14,6 +14,11 @@ const statusTones: Record<string, string> = {
   VALID: "border-primary/20 bg-primary/10 text-primary",
   FAILED: "border-destructive/20 bg-destructive/10 text-destructive",
   CANCELLED: "border-border bg-muted text-muted-foreground",
+  // Harvest batch statuses shown in the admin registry.
+  open: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  // Crop catalogue statuses shown in admin crop management.
+  active: "border-primary/20 bg-primary/10 text-primary",
+  inactive: "border-border bg-muted text-muted-foreground",
 };
 
 export function StatusBadge({ value, className }: { value: string; className?: string }) {

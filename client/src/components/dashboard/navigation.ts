@@ -1,4 +1,4 @@
-import { CirclePlus, ClipboardList, LayoutDashboard, ShieldCheck, ShoppingBag, Sprout, UserRound, UsersRound, WalletCards } from "lucide-react";
+import { CirclePlus, ClipboardList, LayoutDashboard, Leaf, Package, Receipt, ShieldCheck, ShoppingBag, Sprout, UserRound, UsersRound, WalletCards } from "lucide-react";
 
 export type DashboardRole = "user" | "operator" | "admin";
 
@@ -23,7 +23,14 @@ export const dashboardNavigation = {
   admin: {
     label: "Admin",
     overviewHref: "/dashboard/admin",
-    links: [{ href: "/dashboard/admin", label: "Admin overview", icon: ShieldCheck }, { href: "/dashboard/admin/users", label: "Manage Users", icon: UsersRound }, { href: "/dashboard/profile", label: "Profile", icon: UserRound }],
+    links: [
+      { href: "/dashboard/admin", label: "Admin overview", icon: ShieldCheck },
+      { href: "/dashboard/admin/users", label: "Manage Users", icon: UsersRound },
+      { href: "/dashboard/admin/crops", label: "Manage Crops", icon: Leaf },
+      { href: "/dashboard/admin/batches", label: "All Batches", icon: Package },
+      { href: "/dashboard/admin/transactions", label: "Transactions", icon: Receipt },
+      { href: "/dashboard/profile", label: "Profile", icon: UserRound },
+    ],
   },
 } as const;
 
