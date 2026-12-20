@@ -1,12 +1,26 @@
 "use client";
 
-import type { RefObject } from "react";
+import { useState, type RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDashboard } from "./DashboardGuard";
 import { dashboardNavigation, isDashboardLinkActive } from "./navigation";
+
+function Avatar({ name, image }: { name: string; image?: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
+  const safeImage = Boolean(image) && (/^https?:\/\//i.test(image!) || (image!.startsWith("/") && !image!.startsWith("//")));
+  return safeImage && !failed ? (
+    // Profile photos come from arbitrary origins; native images allow these without an origin allowlist.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={image!} alt="" width={36} height={36} onError={() => setFailed(true)}
+      className="size-9 shrink-0 rounded-full object-cover ring-2 ring-primary/15" />
+  ) : (
+    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-primary/15">{initials}</span>
+  );
+}
 
 export function DashboardHeader({ collapsed, onToggleSidebar, onOpenMobile, mobileOpen, mobileToggleRef }: {
   collapsed: boolean; onToggleSidebar: () => void; onOpenMobile: () => void;
@@ -16,7 +30,6 @@ export function DashboardHeader({ collapsed, onToggleSidebar, onOpenMobile, mobi
   const { profile, logout, loggingOut, logoutError } = useDashboard();
   const configuration = dashboardNavigation[profile.role];
   const name = profile.name.trim() || "Your account";
-  const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   const activeLink = configuration.links.find(({ href }) => isDashboardLinkActive(pathname, href, configuration.overviewHref));
   type Crumb = { label: string; href?: string };
   const crumbs: Crumb[] = [{ label: "Home", href: "/" }];
@@ -48,7 +61,7 @@ export function DashboardHeader({ collapsed, onToggleSidebar, onOpenMobile, mobi
         </ol>
       </nav>
       <div className="ml-auto flex min-w-0 items-center gap-2.5 sm:gap-3">
-        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-primary/15">{initials}</span>
+        <Avatar name={name} image={profile.image} />
         <div className="min-w-0 max-w-32 sm:max-w-52">
           <p className="truncate text-sm font-medium" title={name}>{name}</p>
           <p className="truncate text-[11px] uppercase tracking-wide text-muted-foreground">{configuration.label}</p>

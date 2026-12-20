@@ -16,6 +16,11 @@ const profileResponseSchema = z.object({
     email: z.string(),
     role: z.enum(["user", "operator", "admin"]),
     isVerified: z.boolean(),
+    image: z.string().nullish(),
+    phone: z.string().default(""),
+    district: z.string().default(""),
+    address: z.string().default(""),
+    farmName: z.string().default(""),
   }),
 });
 type DashboardProfile = z.infer<typeof profileResponseSchema>["data"];
@@ -193,7 +198,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   const overviewHref = dashboardNavigation[profile.role].overviewHref;
   // operator/my-harvests is an operator page: without the role check any signed-in
   // role (e.g. a buyer) could open it, bypassing the role-scoped navigation.
-  const allowed = (profile.role === "user" && (pathname === "/dashboard/user/orders" || pathname === "/dashboard/user/payments")) || pathname === "/dashboard" || pathname === "/dashboard/profile" || (profile.role === "operator" && pathname === "/dashboard/operator/my-harvests") || pathname === overviewHref || pathname.startsWith(`${overviewHref}/`);
+  const allowed = (profile.role === "user" && (pathname === "/dashboard/user/orders" || pathname === "/dashboard/user/payments" || pathname === "/dashboard/buyer")) || pathname === "/dashboard" || pathname === "/dashboard/profile" || (profile.role === "operator" && pathname === "/dashboard/operator/my-harvests") || pathname === overviewHref || pathname.startsWith(`${overviewHref}/`);
 
   return (
     <DashboardContext.Provider value={{ profile, logout, loggingOut, logoutError, refreshProfile }}>

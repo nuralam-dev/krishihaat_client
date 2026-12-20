@@ -13,15 +13,15 @@ const orderSchema = z.object({
 });
 const responseSchema = z.object({
   success: z.literal(true), data: z.array(orderSchema),
-  meta: z.object({ page: z.number().int().positive(), limit: z.literal(10),
+  meta: z.object({ page: z.number().int().positive(), limit: z.number().int().min(1).max(50),
     total: z.number().int().nonnegative(), totalPages: z.number().int().nonnegative() }),
 });
 export type BuyerOrder = z.infer<typeof orderSchema>;
 export type BuyerOrdersResult = z.infer<typeof responseSchema>;
 
-export async function getBuyerOrders(page: number, status: OrderStatus | "", token: string, signal: AbortSignal): Promise<BuyerOrdersResult> {
+export async function getBuyerOrders(page: number, status: OrderStatus | "", token: string, signal: AbortSignal, limit = 10): Promise<BuyerOrdersResult> {
   signal.throwIfAborted();
-  const params = new URLSearchParams({ page: String(page), limit: "10" });
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (status) params.set("status", status);
   const response = await fetch(harvestApiUrl(`/api/orders/my-orders?${params}`), {
     headers: { Accept: "application/json", Authorization: `Bearer ${token}` },

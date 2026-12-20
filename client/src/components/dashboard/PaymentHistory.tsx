@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CircleAlert, SlidersHorizontal, WalletCards } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -117,9 +118,8 @@ function Payments({ role }: { role: PaymentsRole }) {
       <Button type="button" className="min-h-11 shrink-0" onClick={() => setRetry((value) => value + 1)}>Retry</Button>
     </div> : result && <>
       {result.data.length === 0
-        ? (buyer
-          ? <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">No payment records yet.</p>
-          : <EmptyState icon={WalletCards} title="No payment records yet" description="Settled payments for your harvest orders will appear here." />)
+        ? <EmptyState icon={WalletCards} title="No payment records yet"
+            description={buyer ? "Payments for your crop orders will appear here." : "Settled payments for your harvest orders will appear here."} />
         : <>
         <p className="text-sm text-muted-foreground">{number.format(result.meta.total)} payments · Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</p>
         <div className={buyer ? "table-panel hidden md:block" : "table-panel"}>
@@ -129,7 +129,9 @@ function Payments({ role }: { role: PaymentsRole }) {
             <tbody className="divide-y">{result.data.map((payment) => <tr key={`${payment.orderId}:${payment.tranId}:${payment.createdAt}`} className={buyer ? undefined : "motion-safe:transition-colors hover:bg-secondary/50"}>
               <th scope="row" className="max-w-64 break-all px-4 py-3.5 font-mono text-xs font-medium">{payment.tranId}</th>
               {!buyer && <td className="px-4 py-3.5 font-mono text-xs">{payment.orderId}</td>}
-              <td className="px-4 py-3.5">{payment.cropName}</td>
+              <td className="px-4 py-3.5">{buyer && "batchId" in payment
+                ? <Link href={`/harvest-batches/${payment.batchId}`} prefetch={false} className="font-medium text-primary underline-offset-4 hover:underline">{payment.cropName}</Link>
+                : payment.cropName}</td>
               <td className="max-w-64 break-all px-4 py-3.5">{buyer ? paymentMethod(payment) : "buyerEmail" in payment ? payment.buyerEmail : ""}</td>
               <td className="whitespace-nowrap px-4 py-3.5 font-medium tabular-nums">{money.format(payment.amount)}</td>
               <td className="px-4 py-3.5"><StatusBadge value={payment.status} /></td>
@@ -140,7 +142,9 @@ function Payments({ role }: { role: PaymentsRole }) {
         {buyer && <ul aria-label="Payment history" className="space-y-3 md:hidden">
           {result.data.map((payment) => <li key={`${payment.orderId}:${payment.tranId}:${payment.createdAt}`} className="space-y-4 rounded-2xl border bg-card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="min-w-0 break-words text-base font-semibold">{payment.cropName}</h2>
+              <h2 className="min-w-0 break-words text-base font-semibold">{"batchId" in payment
+                ? <Link href={`/harvest-batches/${payment.batchId}`} prefetch={false} className="text-primary underline-offset-4 hover:underline">{payment.cropName}</Link>
+                : payment.cropName}</h2>
               <StatusBadge value={payment.status} />
             </div>
             <dl className="space-y-3 text-sm">
@@ -152,13 +156,7 @@ function Payments({ role }: { role: PaymentsRole }) {
           </li>)}
         </ul>}
       </>}
-      {result.meta.totalPages > 0 && (buyer
-        ? <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button type="button" variant="outline" className="min-h-11" disabled={loading || result.meta.page <= 1} onClick={() => goToPage(result.meta.page - 1)}>Previous</Button>
-            <span aria-current="page" aria-live="polite" className="text-sm text-muted-foreground">Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</span>
-            <Button type="button" variant="outline" className="min-h-11" disabled={loading || result.meta.page >= result.meta.totalPages} onClick={() => goToPage(result.meta.page + 1)}>Next</Button>
-          </div>
-        : <DashboardPagination page={result.meta.page} totalPages={result.meta.totalPages} disabled={loading} label="Payments" onChange={goToPage} />)}
+      {result.meta.totalPages > 0 && <DashboardPagination page={result.meta.page} totalPages={result.meta.totalPages} disabled={loading} label="Payments" onChange={goToPage} />}
     </>}
   </section>;
 }
