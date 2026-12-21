@@ -144,22 +144,59 @@ function TransactionList() {
         ? <EmptyState icon={Inbox} title="No transactions match these filters" description="Adjust or reset the filters to see more transactions."
             action={<Button type="button" variant="outline" className="min-h-11" onClick={resetFilters}>Reset filters</Button>} />
         : <EmptyState icon={Inbox} title="No transactions yet" description="Payments recorded through Stripe and SSLCommerz will appear here." />)
-       : <div className="table-panel">
-          <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
-            <caption className="sr-only">All platform transactions</caption>
-            <thead className="bg-muted/40 text-muted-foreground"><tr>{["Transaction ID", "Buyer", "Operator", "Crop", "Amount", "Payment method", "Status", "Date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">{heading}</th>)}</tr></thead>
-            <tbody className="divide-y">{result.data.map((payment) => <tr key={`${payment.orderId}-${payment.tranId}`} className="motion-safe:transition-colors hover:bg-secondary/50">
-              <th scope="row" className="max-w-48 break-all px-4 py-3.5 font-mono text-xs font-medium">{payment.tranId}</th>
-              <td className="max-w-48 break-all px-4 py-3.5 text-xs">{payment.buyerEmail}</td>
-              <td className="max-w-48 break-all px-4 py-3.5 text-xs">{payment.operatorEmail}</td>
-              <td className="max-w-40 break-words px-4 py-3.5">{payment.cropName}</td>
-              <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-primary tabular-nums">{money.format(payment.amount)}</td>
-              <td className="whitespace-nowrap px-4 py-3.5">{paymentMethod(payment.provider, payment.cardType)}</td>
-              <td className="px-4 py-3.5"><StatusBadge value={payment.status} /></td>
-              <td className="whitespace-nowrap px-4 py-3.5"><time dateTime={payment.createdAt}>{date.format(new Date(payment.createdAt))}</time></td>
-            </tr>)}</tbody>
-          </table>
-        </div>}
+       : <>
+          <ul role="list" aria-label="All platform transactions" className="grid gap-3 lg:hidden">
+            {result.data.map((payment) => (
+              <li key={`${payment.orderId}-${payment.tranId}`} className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 text-card-foreground">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="break-words text-sm font-semibold text-foreground">{payment.cropName}</p>
+                    <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">{payment.tranId}</p>
+                  </div>
+                  <StatusBadge value={payment.status} />
+                </div>
+                <dl className="grid grid-cols-2 gap-3 border-t pt-3 text-xs">
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">Amount</dt>
+                    <dd className="mt-1 font-semibold text-primary tabular-nums">{money.format(payment.amount)}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">Payment method</dt>
+                    <dd className="mt-1 break-words">{paymentMethod(payment.provider, payment.cardType)}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">Buyer</dt>
+                    <dd className="mt-1 break-all">{payment.buyerEmail}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">Operator</dt>
+                    <dd className="mt-1 break-all">{payment.operatorEmail}</dd>
+                  </div>
+                  <div className="col-span-2 min-w-0">
+                    <dt className="text-muted-foreground">Date</dt>
+                    <dd className="mt-1"><time dateTime={payment.createdAt}>{date.format(new Date(payment.createdAt))}</time></dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="table-panel hidden lg:block">
+            <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
+              <caption className="sr-only">All platform transactions</caption>
+              <thead className="bg-muted/40 text-muted-foreground"><tr>{["Transaction ID", "Buyer", "Operator", "Crop", "Amount", "Payment method", "Status", "Date"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">{heading}</th>)}</tr></thead>
+              <tbody className="divide-y">{result.data.map((payment) => <tr key={`${payment.orderId}-${payment.tranId}`} className="motion-safe:transition-colors hover:bg-secondary/50">
+                <th scope="row" className="max-w-48 break-all px-4 py-3.5 font-mono text-xs font-medium">{payment.tranId}</th>
+                <td className="max-w-48 break-all px-4 py-3.5 text-xs">{payment.buyerEmail}</td>
+                <td className="max-w-48 break-all px-4 py-3.5 text-xs">{payment.operatorEmail}</td>
+                <td className="max-w-40 break-words px-4 py-3.5">{payment.cropName}</td>
+                <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-primary tabular-nums">{money.format(payment.amount)}</td>
+                <td className="whitespace-nowrap px-4 py-3.5">{paymentMethod(payment.provider, payment.cardType)}</td>
+                <td className="px-4 py-3.5"><StatusBadge value={payment.status} /></td>
+                <td className="whitespace-nowrap px-4 py-3.5"><time dateTime={payment.createdAt}>{date.format(new Date(payment.createdAt))}</time></td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </>}
       <DashboardPagination page={result.meta.page} totalPages={result.meta.totalPages} disabled={loading} label="Transactions" onChange={goToPage} />
     </>}
   </section>;

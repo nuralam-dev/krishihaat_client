@@ -52,7 +52,7 @@ export function Navbar() {
       const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
       return (
         <>
-          <AccountMenu name={name} initials={initials} pathname={pathname} closeMenu={closeMenu} onLogout={handleLogout} isLoggingOut={isLoggingOut} />
+          <AccountMenu name={name} initials={initials} image={session.user.image} pathname={pathname} closeMenu={closeMenu} onLogout={handleLogout} isLoggingOut={isLoggingOut} />
           {logoutError && <p role="alert" className="w-full text-sm text-destructive">{logoutError}</p>}
         </>
       );
@@ -79,12 +79,15 @@ export function Navbar() {
   return <NavbarContent key={pathname} pathname={pathname} accountControls={accountControls} />;
 }
 
-function AccountMenu({ name, initials, pathname, closeMenu, onLogout, isLoggingOut }: {
-  name: string; initials: string; pathname: string; closeMenu: () => void;
+function AccountMenu({ name, initials, image, pathname, closeMenu, onLogout, isLoggingOut }: {
+  name: string; initials: string; image?: string | null; pathname: string; closeMenu: () => void;
   onLogout: () => Promise<void>; isLoggingOut: boolean;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const safeImage = Boolean(image) && (/^https?:\/\//i.test(image!) || (image!.startsWith("/") && !image!.startsWith("//")));
+  const showImage = safeImage && failedSrc !== image;
   useEffect(() => {
     const closeOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !detailsRef.current?.contains(event.target) && detailsRef.current) detailsRef.current.open = false;
@@ -104,7 +107,13 @@ function AccountMenu({ name, initials, pathname, closeMenu, onLogout, isLoggingO
       }
     }}>
     <summary ref={summaryRef} aria-label={`Account menu for ${name}`} className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 rounded-full border border-primary/15 bg-background px-2.5 py-1.5 text-sm hover:border-primary/30 hover:bg-secondary/40 motion-safe:transition-colors [&::-webkit-details-marker]:hidden">
-      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-primary">{initials}</span>
+      <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-xs font-semibold text-primary">
+        {showImage
+          // Profile photos come from arbitrary origins; native images allow these without an origin allowlist.
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={image!} alt="" width={32} height={32} onError={() => setFailedSrc(image!)} className="size-full object-cover" />
+          : initials}
+      </span>
       <span title={name} className="max-w-48 flex-1 truncate text-left font-medium lg:max-w-28">{name}</span>
       <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-open/account:rotate-180 motion-safe:transition-transform" />
     </summary>

@@ -17,6 +17,7 @@ const todayLabel = new Intl.DateTimeFormat("en-BD", { weekday: "long", day: "num
 const cards = [
   { field: "totalUsers", label: "Total users", icon: UsersRound, tone: "bg-primary/10 text-primary" },
   { field: "totalOperators", label: "Total operators", icon: UserRound, tone: "bg-emerald-50 text-emerald-700" },
+  { field: "pendingOperators", label: "Pending verification", icon: Clock3, tone: "bg-amber-50 text-amber-700" },
   { field: "totalBatches", label: "Total batches", icon: Sprout, tone: "bg-lime-50 text-lime-700" },
   { field: "totalValidRevenue", label: "Total valid revenue", icon: Banknote, tone: "bg-primary text-primary-foreground" },
 ] as const;
@@ -54,7 +55,7 @@ function StatsSkeleton() {
   return (
     <div role="status" aria-label="Loading admin dashboard" className="min-w-0 space-y-5">
       <span className="sr-only">Loading admin dashboard…</span>
-      <div aria-hidden="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4">
+      <div aria-hidden="true" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 xl:gap-4">
         {cards.map(({ field }) => <div key={field} className="h-32 rounded-2xl bg-muted motion-safe:animate-pulse" />)}
       </div>
       <div aria-hidden="true" className="h-80 rounded-2xl bg-muted motion-safe:animate-pulse" />
@@ -145,7 +146,7 @@ function StatsResults() {
           <Leaf className="size-4" aria-hidden="true" /> Manage crops
         </Link>}
       />}
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 xl:gap-4">
         {cards.map(({ field, label, icon: Icon, tone }) => (
           <div key={field} className="min-h-32 min-w-0 rounded-2xl border bg-card p-4 text-card-foreground motion-safe:transition-colors hover:border-primary/30 hover:bg-secondary/40 sm:p-5">
             <dt className="flex min-w-0 items-start justify-between gap-3 text-sm font-medium text-muted-foreground">
@@ -157,10 +158,15 @@ function StatsResults() {
             <dd className="mt-4 break-words text-[1.75rem] font-semibold leading-tight tracking-tight tabular-nums text-foreground sm:text-3xl">
               {field === "totalValidRevenue" ? money.format(data[field]) : number.format(data[field])}
             </dd>
-            {field === "totalOperators" && data.pendingOperators > 0 && (
-              <dd className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-accent/50 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent-foreground">
-                <Clock3 className="size-3" aria-hidden="true" />
-                {number.format(data.pendingOperators)} awaiting verification
+            {field === "pendingOperators" && data.pendingOperators > 0 && (
+              <dd className="mt-2">
+                <Link
+                  href="/dashboard/admin/users?role=operator"
+                  prefetch={false}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Review operators <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
               </dd>
             )}
           </div>

@@ -9,13 +9,13 @@ import { useDashboard } from "./DashboardGuard";
 import { dashboardNavigation, isDashboardLinkActive } from "./navigation";
 
 function Avatar({ name, image }: { name: string; image?: string | null }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   const safeImage = Boolean(image) && (/^https?:\/\//i.test(image!) || (image!.startsWith("/") && !image!.startsWith("//")));
-  return safeImage && !failed ? (
+  return safeImage && failedSrc !== image ? (
     // Profile photos come from arbitrary origins; native images allow these without an origin allowlist.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={image!} alt="" width={36} height={36} onError={() => setFailed(true)}
+    <img src={image!} alt="" width={36} height={36} onError={() => setFailedSrc(image!)}
       className="size-9 shrink-0 rounded-full object-cover ring-2 ring-primary/15" />
   ) : (
     <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-primary/15">{initials}</span>

@@ -22,7 +22,10 @@ export type AdminCrop = z.infer<typeof cropSchema>;
 export const cropInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120, "Name must be 120 characters or fewer"),
   category: z.enum(BATCH_CATEGORIES),
-  image: z.string().trim().min(1, "Image URL is required"),
+  image: z.string().trim().min(1, "Image URL is required").refine(
+    (value) => /^https?:\/\//i.test(value) || (value.startsWith("/") && !value.startsWith("//")),
+    "Enter a valid http(s) URL or root-relative image path",
+  ),
   season: z.string().trim().min(1, "Season is required").max(120, "Season must be 120 characters or fewer"),
   description: z.string().trim().min(1, "Description is required").max(2000, "Description must be 2000 characters or fewer"),
 });

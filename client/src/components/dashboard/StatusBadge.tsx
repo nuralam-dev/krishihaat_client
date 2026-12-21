@@ -19,6 +19,8 @@ const statusTones: Record<string, string> = {
   // Crop catalogue statuses shown in admin crop management.
   active: "border-primary/20 bg-primary/10 text-primary",
   inactive: "border-border bg-muted text-muted-foreground",
+  // Operator verification status shown in admin user management.
+  verified: "border-primary/20 bg-primary/10 text-primary",
 };
 
 export function StatusBadge({ value, className }: { value: string; className?: string }) {

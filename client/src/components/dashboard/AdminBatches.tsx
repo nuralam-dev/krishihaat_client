@@ -106,7 +106,7 @@ function AdminBatchList() {
           <label htmlFor="admin-batch-status" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Batch status</label>
           <select id="admin-batch-status" value={status} onChange={(event) => filter(event.target.value)} className={controlClass}>
             <option value="">All batch statuses</option>
-            {ADMIN_BATCH_STATUSES.map((value) => <option key={value} value={value}>{value}</option>)}
+            {ADMIN_BATCH_STATUSES.map((value) => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}
           </select>
         </div>
         <Button type="button" variant="outline" className="min-h-11 self-end" disabled={!filtersActive} onClick={resetFilters}>Reset filters</Button>
@@ -124,8 +124,36 @@ function AdminBatchList() {
             action={<Button type="button" variant="outline" className="min-h-11" onClick={resetFilters}>Reset filters</Button>} />
         : <EmptyState icon={Inbox} title="No batches yet" description="Harvest batches published by operators will appear here." />)
        : <>
-        <p className="text-sm text-muted-foreground">{number.format(result.meta.total)} batches · Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</p>
-        <div className="table-panel">
+        <p className="text-sm text-muted-foreground tabular-nums">{number.format(result.meta.total)} batches · Page {result.meta.page} of {Math.max(1, result.meta.totalPages)}</p>
+        <ul role="list" aria-label="All harvest batches on the platform" className="grid gap-3 lg:hidden">
+          {result.data.map((batch) => (
+            <li key={batch._id} className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 text-card-foreground">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="break-words text-sm font-semibold text-foreground">{batch.title}</p>
+                  <p className="mt-0.5 break-words text-xs text-muted-foreground">{batch.cropName} · {batch.category} · {batch.district}</p>
+                </div>
+                <StatusBadge value={batch.status} />
+              </div>
+              <dl className="grid grid-cols-2 gap-3 border-t pt-3 text-xs">
+                <div className="col-span-2 min-w-0">
+                  <dt className="text-muted-foreground">Operator</dt>
+                  <dd className="mt-1 break-words font-medium">{batch.operatorName}</dd>
+                  <dd className="mt-0.5 break-all text-muted-foreground">{batch.operatorEmail}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-muted-foreground">Harvest date</dt>
+                  <dd className="mt-1"><time dateTime={batch.harvestDate}>{date.format(new Date(batch.harvestDate))}</time></dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-muted-foreground">Sold / total</dt>
+                  <dd className="mt-1 font-medium tabular-nums">{number.format(batch.soldKg)} / {number.format(batch.totalKg)} kg</dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <div className="table-panel hidden lg:block">
           <table className="w-full min-w-[860px] border-collapse text-left text-sm">
             <caption className="sr-only">All harvest batches on the platform</caption>
             <thead className="bg-muted/40 text-muted-foreground"><tr>{["Batch", "Operator", "Harvest date", "Sold / total", "Status"].map((heading) => <th key={heading} scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">{heading}</th>)}</tr></thead>

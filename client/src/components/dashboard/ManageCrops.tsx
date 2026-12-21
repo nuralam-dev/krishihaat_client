@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { CheckCircle2, CircleAlert, Pencil, Plus, Sprout, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -61,6 +62,7 @@ function CropManager() {
   const [crops, setCrops] = useState<AdminCrop[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [loadedAttempt, setLoadedAttempt] = useState<number | null>(null);
   const [success, setSuccess] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -71,6 +73,10 @@ function CropManager() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submitLock = useRef(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const toggleLock = useRef<string | null>(null);
 
   const [deleting, setDeleting] = useState<AdminCrop | null>(null);
   const [deletePending, setDeletePending] = useState(false);
@@ -83,14 +89,24 @@ function CropManager() {
       try {
         const token = await getAccessToken();
         const data = await getAdminCrops(token, controller.signal);
-        if (!controller.signal.aborted) setCrops(data);
+        if (!controller.signal.aborted) {
+          setCrops(data);
+          setLoadedAttempt(attempt);
+        }
       } catch (reason) {
-        if (!controller.signal.aborted) setLoadError(messageOf(reason, "Unable to load crops. Please retry."));
+        if (!controller.signal.aborted) {
+          setLoadError(messageOf(reason, "Unable to load crops. Please retry."));
+          setLoadedAttempt(attempt);
+        }
       }
     }
     void load();
     return () => controller.abort();
   }, [attempt]);
+
+  useEffect(() => {
+    if (mode !== "closed") nameInputRef.current?.focus();
+  }, [mode, editing?._id]);
 
   function openCreate() {
     setMode("create");
@@ -154,7 +170,11 @@ function CropManager() {
         const list = previous ?? [];
         return mode === "create" ? [...list, saved] : list.map((crop) => (crop._id === saved._id ? saved : crop));
       });
-      setSuccess(mode === "create" ? `“${saved.name}” was added to the crop catalogue.` : `“${saved.name}” was updated.`);
+      const message = mode === "create"
+        ? `“${saved.name}” was added to the crop catalogue.`
+        : `“${saved.name}” was updated.`;
+      setSuccess(message);
+      toast.success(message);
       setMode("closed");
       setEditing(null);
       setValues(emptyValues);
@@ -163,6 +183,7 @@ function CropManager() {
       const message = messageOf(reason, "Unable to save the crop. Please try again.");
       if (/name already exists/i.test(message)) setFieldErrors({ name: message });
       else setFormError(message);
+      toast.error(message);
     } finally {
       submitLock.current = false;
       setSubmitting(false);
@@ -170,15 +191,25 @@ function CropManager() {
   }
 
   async function toggleActive(crop: AdminCrop) {
+    if (toggleLock.current) return;
+    toggleLock.current = crop._id;
+    setTogglingId(crop._id);
     setSuccess("");
     setActionError("");
     try {
       const token = await getAccessToken();
       const updated = await setAdminCropActive(crop._id, !crop.isActive, token);
       setCrops((previous) => (previous ?? []).map((item) => (item._id === updated._id ? updated : item)));
-      setSuccess(`“${updated.name}” is now ${updated.isActive ? "active" : "inactive"}.`);
+      const message = `“${updated.name}” is now ${updated.isActive ? "active" : "inactive"}.`;
+      setSuccess(message);
+      toast.success(message);
     } catch (reason) {
-      setActionError(messageOf(reason, "Unable to change the crop status. Refresh the list and try again."));
+      const message = messageOf(reason, "Unable to change the crop status. Refresh the list and try again.");
+      setActionError(message);
+      toast.error(message);
+    } finally {
+      toggleLock.current = null;
+      setTogglingId(null);
     }
   }
 
@@ -191,16 +222,20 @@ function CropManager() {
       const message = await deleteAdminCrop(deleting._id, token);
       setCrops((previous) => (previous ?? []).filter((crop) => crop._id !== deleting._id));
       setSuccess(message);
+      toast.success(message);
       setDeleting(null);
     } catch (reason) {
       // 409 (referenced by a batch) surfaces the server message inside the dialog.
-      setDeleteError(messageOf(reason, "Unable to delete this crop. Refresh the list and try again."));
+      const message = messageOf(reason, "Unable to delete this crop. Refresh the list and try again.");
+      setDeleteError(message);
+      toast.error(message);
     } finally {
       setDeletePending(false);
     }
   }
 
-  const loading = crops === null;
+  const loading = crops === null && loadedAttempt === null;
+  const refreshing = loadedAttempt !== null && loadedAttempt !== attempt;
   const formOpen = mode !== "closed";
 
   return (
@@ -211,7 +246,9 @@ function CropManager() {
           <p className="mt-2 text-sm text-muted-foreground">Maintain the crop catalogue buyers and operators choose from.</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button type="button" variant="outline" className="min-h-11" disabled={loading || formOpen} onClick={() => setAttempt((value) => value + 1)}>Refresh</Button>
+          <Button type="button" variant="outline" className="min-h-11" disabled={loading || refreshing || formOpen || Boolean(togglingId)} onClick={() => setAttempt((value) => value + 1)}>
+            {refreshing ? "Refreshing…" : "Refresh"}
+          </Button>
           <Button type="button" className="min-h-11 gap-2" disabled={formOpen || loading} onClick={openCreate}>
             <Plus className="size-4" aria-hidden="true" /> Add crop
           </Button>
@@ -235,7 +272,7 @@ function CropManager() {
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
               <label htmlFor="crop-name" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Name</label>
-              <input id="crop-name" name="name" type="text" required value={values.name} disabled={submitting}
+              <input ref={nameInputRef} id="crop-name" name="name" type="text" required value={values.name} disabled={submitting}
                 aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? "crop-name-error" : undefined}
                 className={controlClass} onChange={(event) => update("name", event.target.value)} />
               {fieldErrors.name && <p id="crop-name-error" className="mt-2 text-sm text-destructive">{fieldErrors.name}</p>}
@@ -318,13 +355,13 @@ function CropManager() {
                 </div>
                 <p className="mt-3 break-words text-xs text-muted-foreground">{crop.description}</p>
                 <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
-                  <Button type="button" variant="outline" className={actionClass} disabled={deletePending} onClick={() => openEdit(crop)}>
+                  <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Edit ${crop.name}`} onClick={() => openEdit(crop)}>
                     <Pencil className="size-3.5" aria-hidden="true" /> Edit
                   </Button>
-                  <Button type="button" variant="outline" className={actionClass} disabled={deletePending} onClick={() => void toggleActive(crop)}>
-                    {crop.isActive ? "Deactivate" : "Activate"}
+                  <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`${crop.isActive ? "Deactivate" : "Activate"} ${crop.name}`} onClick={() => void toggleActive(crop)}>
+                    {togglingId === crop._id ? "Updating…" : crop.isActive ? "Deactivate" : "Activate"}
                   </Button>
-                  <Button type="button" variant="destructive" className={actionClass} disabled={deletePending} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
+                  <Button type="button" variant="destructive" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Delete ${crop.name}`} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
                     <Trash2 className="size-3.5" aria-hidden="true" /> Delete
                   </Button>
                 </div>
@@ -356,13 +393,13 @@ function CropManager() {
                     <td className="px-4 py-3.5"><StatusBadge value={crop.isActive ? "active" : "inactive"} /></td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" className={actionClass} disabled={deletePending} onClick={() => openEdit(crop)}>
+                        <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Edit ${crop.name}`} onClick={() => openEdit(crop)}>
                           <Pencil className="size-3.5" aria-hidden="true" /> Edit
                         </Button>
-                        <Button type="button" variant="outline" className={actionClass} disabled={deletePending} onClick={() => void toggleActive(crop)}>
-                          {crop.isActive ? "Deactivate" : "Activate"}
+                        <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`${crop.isActive ? "Deactivate" : "Activate"} ${crop.name}`} onClick={() => void toggleActive(crop)}>
+                          {togglingId === crop._id ? "Updating…" : crop.isActive ? "Deactivate" : "Activate"}
                         </Button>
-                        <Button type="button" variant="destructive" className={actionClass} disabled={deletePending} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
+                        <Button type="button" variant="destructive" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Delete ${crop.name}`} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
                           <Trash2 className="size-3.5" aria-hidden="true" /> Delete
                         </Button>
                       </div>

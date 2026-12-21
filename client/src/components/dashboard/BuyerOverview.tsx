@@ -29,7 +29,7 @@ const todayLabel = new Intl.DateTimeFormat("en-BD", { weekday: "long", day: "num
 const cards = [
   { field: "totalOrders", label: "Total orders", icon: ShoppingBag, tone: "bg-primary/10 text-primary" },
   { field: "activeOrders", label: "Active orders", icon: PackageCheck, tone: "bg-emerald-50 text-emerald-700" },
-  { field: "totalKg", label: "Total kg purchased", icon: Scale, tone: "bg-lime-50 text-lime-700" },
+  { field: "totalKgPurchased", label: "Total kg purchased", icon: Scale, tone: "bg-lime-50 text-lime-700" },
   { field: "totalSpent", label: "Total spent", icon: Banknote, tone: "bg-teal-50 text-teal-700" },
 ] as const;
 
@@ -157,7 +157,7 @@ function OverviewResults() {
             </dt>
             <dd className="mt-4 break-words text-[1.75rem] font-semibold leading-tight tracking-tight tabular-nums text-foreground sm:text-3xl">
               {field === "totalSpent" ? money.format(data.totalSpent)
-                : field === "totalKg" ? `${number.format(data.totalKg)} kg`
+                : field === "totalKgPurchased" ? `${number.format(data.totalKgPurchased)} kg`
                 : number.format(data[field])}
             </dd>
           </div>
