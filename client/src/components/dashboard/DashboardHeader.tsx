@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useDashboard } from "./DashboardGuard";
 import { dashboardNavigation, isDashboardLinkActive } from "./navigation";
 
-function Avatar({ name, image }: { name: string; image?: string | null }) {
+export function Avatar({ name, image }: { name: string; image?: string | null }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const initials = name.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
   const safeImage = Boolean(image) && (/^https?:\/\//i.test(image!) || (image!.startsWith("/") && !image!.startsWith("//")));

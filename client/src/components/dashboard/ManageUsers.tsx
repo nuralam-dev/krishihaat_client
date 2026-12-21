@@ -11,10 +11,14 @@ import {
   type AdminUser, type AdminUserRole,
 } from "@/lib/admin-users";
 import { useDashboard } from "./DashboardGuard";
+import { Avatar } from "./DashboardHeader";
+import { DashboardPagination } from "./DashboardPagination";
 import { EmptyState } from "./EmptyState";
 import { StatusBadge } from "./StatusBadge";
 
 const number = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 });
+const date = new Intl.DateTimeFormat("en-BD", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+const pageSize = 10;
 const controlClass = "form-control";
 const actionClass = "min-h-11 gap-1.5 px-3";
 
@@ -42,6 +46,10 @@ function messageOf(reason: unknown, fallback: string): string {
 
 function displayLabel(user: AdminUser): string {
   return user.name.trim() || user.email;
+}
+
+function JoinedDate({ value }: { value: AdminUser["createdAt"] }) {
+  return value ? <time dateTime={value}>{date.format(new Date(value))}</time> : <span className="text-muted-foreground">Not provided</span>;
 }
 
 function RoleBadge({ role }: { role: AdminUserRole }) {
@@ -107,6 +115,7 @@ function UserDirectory() {
       } catch (reason) {
         if (!controller.signal.aborted) {
           setState({ attempt, error: messageOf(reason, "Unable to load users. Please retry.") });
+          toast.error(messageOf(reason, "Unable to load users. Please retry."));
         }
       }
     }
@@ -121,6 +130,7 @@ function UserDirectory() {
 
   function setRole(value: string) {
     const params = new URLSearchParams(queryString);
+    params.delete("page");
     if (value) params.set("role", value);
     else params.delete("role");
     const next = params.toString();
@@ -174,6 +184,11 @@ function UserDirectory() {
 
   const allUsers = users ?? [];
   const filteredUsers = roleFilter ? allUsers.filter((user) => user.role === roleFilter) : allUsers;
+  const rawPage = search.get("page") ?? "1";
+  const requestedPage = /^[1-9]\d*$/.test(rawPage) && Number.isSafeInteger(Number(rawPage)) ? Number(rawPage) : 1;
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const page = Math.min(requestedPage, totalPages);
+  const visibleUsers = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
   const pendingOperators = allUsers.filter((user) => user.role === "operator" && !user.isVerified).length;
   const filtersActive = Boolean(roleFilter);
 
@@ -209,7 +224,7 @@ function UserDirectory() {
               onChange={(event) => setRole(event.target.value)}
               className={controlClass}
             >
-              <option value="">All roles</option>
+              <option value="">All</option>
               {ADMIN_USER_ROLES.map((value) => (
                 <option key={value} value={value}>{roleLabels[value]}</option>
               ))}
@@ -279,14 +294,17 @@ function UserDirectory() {
           ) : (
             <>
               <ul role="list" aria-label="Registered users" className="grid gap-3 lg:hidden">
-                {filteredUsers.map((user) => {
+                {visibleUsers.map((user) => {
                   const label = displayLabel(user);
                   return (
                     <li key={user.id} className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 text-card-foreground">
                       <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar name={label} image={user.image} />
+                          <div className="min-w-0">
                           <p className="break-words text-sm font-semibold text-foreground">{user.name || "Not provided"}</p>
                           <p className="mt-0.5 break-all text-xs text-muted-foreground">{user.email}</p>
+                          </div>
                         </div>
                         <RoleBadge role={user.role} />
                       </div>
@@ -298,6 +316,10 @@ function UserDirectory() {
                         <div className="min-w-0">
                           <dt className="text-muted-foreground">District</dt>
                           <dd className="mt-1 break-words font-medium">{user.district || "—"}</dd>
+                        </div>
+                        <div className="col-span-2 min-w-0">
+                          <dt className="text-muted-foreground">Joined date</dt>
+                          <dd className="mt-1 font-medium"><JoinedDate value={user.createdAt} /></dd>
                         </div>
                         <div className="col-span-2 min-w-0">
                           <dt className="text-muted-foreground">Verification</dt>
@@ -344,21 +366,23 @@ function UserDirectory() {
                   <caption className="sr-only">Registered platform users, roles, and operator verification status</caption>
                   <thead className="bg-muted/40 text-muted-foreground">
                     <tr>
-                      {["Name", "Email", "Role", "Farm name", "District", "Verification", "Action"].map((heading) => (
+                      {["Photo", "Name", "Email", "Role", "Farm name", "District", "Joined date", "Verification", "Action"].map((heading) => (
                         <th key={heading} scope="col" className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wide">{heading}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {filteredUsers.map((user) => {
+                    {visibleUsers.map((user) => {
                       const label = displayLabel(user);
                       return (
                         <tr key={user.id} className="motion-safe:transition-colors hover:bg-secondary/50">
+                          <td className="px-4 py-3.5"><Avatar name={label} image={user.image} /></td>
                           <th scope="row" className="max-w-48 break-words px-4 py-3.5 font-medium">{user.name || "Not provided"}</th>
                           <td className="max-w-56 break-all px-4 py-3.5 text-xs">{user.email}</td>
                           <td className="whitespace-nowrap px-4 py-3.5"><RoleBadge role={user.role} /></td>
                           <td className="max-w-44 break-words px-4 py-3.5">{user.farmName || "—"}</td>
                           <td className="whitespace-nowrap px-4 py-3.5">{user.district || "—"}</td>
+                          <td className="whitespace-nowrap px-4 py-3.5"><JoinedDate value={user.createdAt} /></td>
                           <td className="px-4 py-3.5">
                             {user.role === "operator"
                               ? <StatusBadge value={user.isVerified ? "verified" : "pending"} />
@@ -398,6 +422,11 @@ function UserDirectory() {
                   </tbody>
                 </table>
               </div>
+              <DashboardPagination page={page} totalPages={totalPages} disabled={refreshing || pending} label="Users" onChange={(target) => {
+                const params = new URLSearchParams(queryString);
+                params.set("page", String(target));
+                router.push(`${pathname}?${params}`);
+              }} />
             </>
           )}
         </>

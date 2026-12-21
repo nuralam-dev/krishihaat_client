@@ -16,12 +16,13 @@ const number = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 2 });
 const date = new Intl.DateTimeFormat("en-BD", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
 const todayLabel = new Intl.DateTimeFormat("en-BD", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" }).format(new Date());
 const cards = [
-  { field: "totalHarvests", label: "Total harvests", icon: Leaf, tone: "bg-primary/10 text-primary" },
-  { field: "activeHarvests", label: "Active harvests", icon: Sprout, tone: "bg-emerald-50 text-emerald-700" },
+  { field: "totalHarvests", label: "Total Batches", icon: Leaf, tone: "bg-primary/10 text-primary" },
+  { field: "activeHarvests", label: "Open Batches", icon: Sprout, tone: "bg-emerald-50 text-emerald-700" },
+  { field: "totalKgSold", label: "Total Kg Sold", icon: Package, tone: "bg-emerald-50 text-emerald-700" },
   { field: "totalOrders", label: "Total orders", icon: ShoppingBasket, tone: "bg-lime-50 text-lime-700" },
   { field: "pendingOrders", label: "Pending orders", icon: Clock3, tone: "bg-amber-50 text-amber-700" },
   { field: "deliveredOrders", label: "Delivered orders", icon: CheckCircle2, tone: "bg-teal-50 text-teal-700" },
-  { field: "totalRevenue", label: "Total revenue", icon: Banknote, tone: "bg-primary text-primary-foreground" },
+  { field: "totalRevenue", label: "Total Revenue", icon: Banknote, tone: "bg-primary text-primary-foreground" },
 ] as const;
 
 function greeting() {
@@ -170,7 +171,7 @@ function OverviewResults({ verified }: { verified: boolean }) {
               </span>
             </dt>
             <dd className="mt-4 break-words text-[1.75rem] font-semibold leading-tight tracking-tight tabular-nums text-foreground sm:text-3xl">
-              {field === "totalRevenue" ? money.format(data[field]) : number.format(data[field])}
+              {field === "totalRevenue" ? money.format(data[field]) : field === "totalKgSold" ? `${number.format(data[field])} kg` : number.format(data[field])}
             </dd>
           </div>
         ))}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { CircleAlert, Inbox, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAccessToken } from "@/lib/auth-client";
@@ -66,9 +67,13 @@ function AdminBatchList() {
         }
         setState({ key: requestKey, result });
       } catch (reason) {
-        if (!controller.signal.aborted) setState({ key: requestKey, error: reason instanceof TypeError || (reason instanceof Error && reason.name === "TimeoutError")
-          ? "Unable to connect to the batch service. Please retry."
-          : reason instanceof Error && reason.message ? reason.message : "Unable to load batches. Please retry." });
+        if (!controller.signal.aborted) {
+          const message = reason instanceof TypeError || (reason instanceof Error && reason.name === "TimeoutError")
+            ? "Unable to connect to the batch service. Please retry."
+            : reason instanceof Error && reason.message ? reason.message : "Unable to load batches. Please retry.";
+          setState({ key: requestKey, error: message });
+          toast.error(message);
+        }
       }
     }
     void load();
@@ -109,7 +114,7 @@ function AdminBatchList() {
             {ADMIN_BATCH_STATUSES.map((value) => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}
           </select>
         </div>
-        <Button type="button" variant="outline" className="min-h-11 self-end" disabled={!filtersActive} onClick={resetFilters}>Reset filters</Button>
+        <Button type="button" variant="outline" className="min-h-11 self-end" disabled={!filtersActive && !current?.error} onClick={resetFilters}>Reset filters</Button>
       </div>
     </div>
     {loading ? <BatchesSkeleton /> : current.error ? <div role="alert" className="flex flex-col gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:justify-between">

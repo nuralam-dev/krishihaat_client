@@ -32,14 +32,14 @@ function messageOf(reason: unknown, fallback: string): string {
 }
 
 function CropThumb({ crop }: { crop: AdminCrop }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const safeImage = /^https?:\/\//i.test(crop.image) || (crop.image.startsWith("/") && !crop.image.startsWith("//"));
   return (
     <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary text-primary">
-      {safeImage && !failed ? (
+      {safeImage && failedSrc !== crop.image ? (
         // Crop images come from arbitrary origins; native images allow these without an origin allowlist.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={crop.image} alt="" width={48} height={48} loading="lazy" onError={() => setFailed(true)} className="size-full object-cover" />
+        <img src={crop.image} alt="" width={48} height={48} loading="lazy" onError={() => setFailedSrc(crop.image)} className="size-full object-cover" />
       ) : <Sprout aria-hidden="true" className="size-5" />}
     </div>
   );
@@ -95,7 +95,9 @@ function CropManager() {
         }
       } catch (reason) {
         if (!controller.signal.aborted) {
-          setLoadError(messageOf(reason, "Unable to load crops. Please retry."));
+          const message = messageOf(reason, "Unable to load crops. Please retry.");
+          setLoadError(message);
+          toast.error(message);
           setLoadedAttempt(attempt);
         }
       }
@@ -234,9 +236,11 @@ function CropManager() {
     }
   }
 
-  const loading = crops === null && loadedAttempt === null;
+  const loading = crops === null && loadedAttempt !== attempt;
   const refreshing = loadedAttempt !== null && loadedAttempt !== attempt;
   const formOpen = mode !== "closed";
+  const busy = submitting || Boolean(togglingId) || deletePending;
+  const rowActionsDisabled = busy || formOpen || refreshing;
 
   return (
     <section aria-labelledby="manage-crops-title" className="min-w-0 space-y-5">
@@ -246,10 +250,10 @@ function CropManager() {
           <p className="mt-2 text-sm text-muted-foreground">Maintain the crop catalogue buyers and operators choose from.</p>
         </div>
         <div className="flex flex-wrap gap-2.5">
-          <Button type="button" variant="outline" className="min-h-11" disabled={loading || refreshing || formOpen || Boolean(togglingId)} onClick={() => setAttempt((value) => value + 1)}>
+          <Button type="button" variant="outline" className="min-h-11" disabled={loading || refreshing || formOpen || busy} onClick={() => setAttempt((value) => value + 1)}>
             {refreshing ? "Refreshing…" : "Refresh"}
           </Button>
-          <Button type="button" className="min-h-11 gap-2" disabled={formOpen || loading} onClick={openCreate}>
+          <Button type="button" className="min-h-11 gap-2" disabled={formOpen || loading || refreshing || busy} onClick={openCreate}>
             <Plus className="size-4" aria-hidden="true" /> Add crop
           </Button>
         </div>
@@ -323,7 +327,7 @@ function CropManager() {
           <div aria-hidden="true" className="h-3 w-40 max-w-full rounded-md bg-muted motion-safe:animate-pulse" />
           {Array.from({ length: 4 }, (_, index) => <div key={index} aria-hidden="true" className="h-20 rounded-xl bg-muted motion-safe:animate-pulse" />)}
         </div>
-      ) : loadError ? (
+      ) : loadError && loadedAttempt === attempt ? (
         <div role="alert" className="flex flex-col gap-4 rounded-2xl border border-destructive/20 bg-destructive/5 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 gap-3">
             <CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden="true" />
@@ -332,11 +336,11 @@ function CropManager() {
               <p className="mt-1 break-words text-sm text-muted-foreground">{loadError}</p>
             </div>
           </div>
-          <Button type="button" className="min-h-11 shrink-0" onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
+          <Button type="button" className="min-h-11 shrink-0" disabled={refreshing || busy || formOpen} onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
         </div>
       ) : crops && crops.length === 0 ? (
         <EmptyState icon={Sprout} title="No crops yet" description="Add the first crop so operators can publish harvest batches against it."
-          action={<Button type="button" className="min-h-11 gap-2" disabled={formOpen} onClick={openCreate}>
+          action={<Button type="button" className="min-h-11 gap-2" disabled={formOpen || refreshing || busy} onClick={openCreate}>
             <Plus className="size-4" aria-hidden="true" /> Add crop
           </Button>} />
       ) : crops && (
@@ -355,13 +359,13 @@ function CropManager() {
                 </div>
                 <p className="mt-3 break-words text-xs text-muted-foreground">{crop.description}</p>
                 <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
-                  <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Edit ${crop.name}`} onClick={() => openEdit(crop)}>
+                  <Button type="button" variant="outline" className={actionClass} disabled={rowActionsDisabled} aria-label={`Edit ${crop.name}`} onClick={() => openEdit(crop)}>
                     <Pencil className="size-3.5" aria-hidden="true" /> Edit
                   </Button>
-                  <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`${crop.isActive ? "Deactivate" : "Activate"} ${crop.name}`} onClick={() => void toggleActive(crop)}>
+                  <Button type="button" variant="outline" className={actionClass} disabled={rowActionsDisabled} aria-label={`${crop.isActive ? "Deactivate" : "Activate"} ${crop.name}`} onClick={() => void toggleActive(crop)}>
                     {togglingId === crop._id ? "Updating…" : crop.isActive ? "Deactivate" : "Activate"}
                   </Button>
-                  <Button type="button" variant="destructive" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Delete ${crop.name}`} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
+                  <Button type="button" variant="destructive" className={actionClass} disabled={rowActionsDisabled} aria-label={`Delete ${crop.name}`} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
                     <Trash2 className="size-3.5" aria-hidden="true" /> Delete
                   </Button>
                 </div>
@@ -393,13 +397,13 @@ function CropManager() {
                     <td className="px-4 py-3.5"><StatusBadge value={crop.isActive ? "active" : "inactive"} /></td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Edit ${crop.name}`} onClick={() => openEdit(crop)}>
+                        <Button type="button" variant="outline" className={actionClass} disabled={rowActionsDisabled} aria-label={`Edit ${crop.name}`} onClick={() => openEdit(crop)}>
                           <Pencil className="size-3.5" aria-hidden="true" /> Edit
                         </Button>
-                        <Button type="button" variant="outline" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`${crop.isActive ? "Deactivate" : "Activate"} ${crop.name}`} onClick={() => void toggleActive(crop)}>
+                        <Button type="button" variant="outline" className={actionClass} disabled={rowActionsDisabled} aria-label={`${crop.isActive ? "Deactivate" : "Activate"} ${crop.name}`} onClick={() => void toggleActive(crop)}>
                           {togglingId === crop._id ? "Updating…" : crop.isActive ? "Deactivate" : "Activate"}
                         </Button>
-                        <Button type="button" variant="destructive" className={actionClass} disabled={deletePending || Boolean(togglingId)} aria-label={`Delete ${crop.name}`} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
+                        <Button type="button" variant="destructive" className={actionClass} disabled={rowActionsDisabled} aria-label={`Delete ${crop.name}`} onClick={() => { setDeleteError(""); setDeleting(crop); }}>
                           <Trash2 className="size-3.5" aria-hidden="true" /> Delete
                         </Button>
                       </div>

@@ -12,6 +12,8 @@ const userSchema = z.object({
   id: z.string().regex(/^[0-9a-f]{24}$/i),
   name: z.string().nullish().transform((value) => value ?? ""),
   email: z.string().min(1),
+  image: z.string().nullable(),
+  createdAt: z.iso.datetime({ offset: true }).nullable(),
   farmName: z.string().nullish().transform((value) => value ?? ""),
   district: z.string().nullish().transform((value) => value ?? ""),
   role: z.enum(ADMIN_USER_ROLES),

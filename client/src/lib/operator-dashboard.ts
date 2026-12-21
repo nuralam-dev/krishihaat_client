@@ -8,6 +8,7 @@ const operatorDashboardSchema = z.object({
   success: z.literal(true),
   data: z.object({
     totalHarvests: count, activeHarvests: count,
+    totalKgSold: z.number().nonnegative(),
     totalOrders: count, pendingOrders: count, deliveredOrders: count,
     totalRevenue: z.number().nonnegative(),
     monthlyRevenue: z.array(z.object({

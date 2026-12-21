@@ -197,6 +197,7 @@ export function MyHarvests() {
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums">{money.format(batch.pricePerKg)}</td>
                     <td className="px-4 py-3"><StatusBadge value={batch.status} /></td>
                     <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-2">
+                      <Link href={`/dashboard/operator/my-harvests/${encodeURIComponent(batch._id)}/orders`} prefetch={false} aria-label={`View orders for ${batch.title}`} className={buttonVariants({ variant: "outline", className: "min-h-11 px-3" })}>View Orders</Link>
                       {canManageHarvests && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className={buttonVariants({ variant: "outline", className: "min-h-11 gap-1.5 px-3" })}><Pencil className="size-4" aria-hidden="true" />Edit</Link>}
                       {canManageHarvests && <HarvestStatusAction key={`${batch._id}-${batch.status}`} batch={batch} pending={busy} onChange={(nextStatus) => {
                         if (mutationLock.current) return;

@@ -59,7 +59,9 @@ async function cropRequest(path: string, method: "GET" | "POST" | "PATCH" | "DEL
         : response.status === 404
           ? "This crop no longer exists. Refresh the list."
           : response.status === 409
-            ? "This crop changed or conflicts with existing data. Refresh the list and try again."
+            ? method === "DELETE"
+              ? "This crop is referenced by a batch and cannot be deleted."
+              : "This crop changed or conflicts with existing data. Refresh the list and try again."
             : response.status === 400
               ? "The crop details are invalid. Review the form and try again."
               : "The crop service is unavailable. Please try again."));
