@@ -23,7 +23,7 @@ async function BatchResults({ query }: { query: BatchQuery }) {
     response = await getBatches(query);
   } catch {
     return (
-      <p role="status" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">
+      <p role="alert" className="rounded-2xl border border-primary/10 bg-card p-5 text-sm text-muted-foreground">
         We couldn’t load harvest batches right now. Please try again later.
       </p>
     );

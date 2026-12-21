@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Leaf } from "lucide-react";
 import { authLinks, publicLinks } from "./navigation";
 
-const getStartedLinks = [...authLinks, { href: authLinks[1].href, label: "Become an Operator" }];
+const getStartedLinks = [...authLinks, { href: `${authLinks[1].href}?role=operator`, label: "Become an Operator" }];
 const linkClassName = "inline-flex min-h-11 items-center rounded-sm text-sm text-[#B8CABB] underline-offset-4 hover:text-[#FAF9F6] hover:underline focus-visible:outline-[#FAF9F6] motion-safe:transition-colors";
 
 async function CopyrightYear() {

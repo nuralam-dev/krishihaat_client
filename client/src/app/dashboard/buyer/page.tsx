@@ -1,6 +1,7 @@
-import { BuyerOverview } from "@/components/dashboard/BuyerOverview";
+import { redirect } from "next/navigation";
 
-// Legacy alias: the buyer overview now lives at /dashboard/user.
+// Legacy alias: the canonical buyer dashboard lives at /dashboard/user, where
+// DashboardGuard still enforces the session and buyer role check.
 export default function BuyerOverviewPage() {
-  return <BuyerOverview />;
+  redirect("/dashboard/user");
 }

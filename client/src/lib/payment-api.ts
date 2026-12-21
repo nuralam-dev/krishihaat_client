@@ -8,9 +8,15 @@ export class PaymentInitiationError extends Error {
   }
 }
 
+const TRUSTED_CHECKOUT_PATHS = ["/c/pay/", "/g/pay/"];
+
 export function validateStripeCheckoutUrl(value: string): string {
   const url = new URL(value);
-  if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" || url.port || url.username || url.password || !url.pathname.startsWith("/c/pay/")) {
+  const trustedPath = TRUSTED_CHECKOUT_PATHS.some(
+    (prefix) =>
+      url.pathname.startsWith(prefix) && url.pathname.length > prefix.length,
+  );
+  if (url.protocol !== "https:" || url.hostname !== "checkout.stripe.com" || url.port || url.username || url.password || !trustedPath) {
     throw new Error("Invalid Stripe checkout URL.");
   }
   return url.href;

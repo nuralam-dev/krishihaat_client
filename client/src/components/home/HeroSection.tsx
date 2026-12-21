@@ -49,7 +49,7 @@ export function HeroSection({ image }: HeroSectionProps) {
             />
           </Link>
           <Link
-            href={registrationLink.href}
+            href={`${registrationLink.href}?role=operator`}
             className={buttonVariants({
               variant: "outline",
               className:

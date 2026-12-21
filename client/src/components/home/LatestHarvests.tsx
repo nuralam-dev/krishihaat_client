@@ -18,7 +18,7 @@ async function HarvestResults() {
     response = await getLatestBatches();
   } catch {
     return (
-      <p role="status" className="rounded-2xl bg-muted p-6 text-muted-foreground">
+      <p role="alert" className="rounded-2xl bg-muted p-6 text-muted-foreground">
         We couldn’t load the latest harvests right now. Please try again later.
       </p>
     );
