@@ -38,6 +38,20 @@ export const authClient = createAuthClient({
 
 export const { useSession, signIn, signUp, signOut } = authClient;
 
+/** Update display fields only after the authenticated profile API confirms a save. */
+export function updateSessionProfile(profile: { id: string; name: string; image?: string | null }) {
+  const sessionAtom = authClient.$store.atoms.session;
+  const current = sessionAtom.get() as ReturnType<typeof useSession>;
+  if (current.data?.user.id !== profile.id) return;
+  sessionAtom.set({
+    ...current,
+    data: {
+      ...current.data,
+      user: { ...current.data.user, name: profile.name, image: profile.image ?? null },
+    },
+  });
+}
+
 export class AccessTokenError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message);

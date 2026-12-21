@@ -5,19 +5,24 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { UserRound } from "lucide-react";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
-import { getAccessToken, useSession } from "@/lib/auth-client";
+import { getAccessToken, updateSessionProfile } from "@/lib/auth-client";
 import { harvestApiUrl } from "@/lib/harvest-api";
 import { harvestResponseMessage } from "@/lib/harvest-response";
 import { Button } from "@/components/ui/button";
-import { useDashboard } from "./DashboardGuard";
+import { profileResponseSchema, useDashboard } from "./DashboardGuard";
 
 const control = "form-control mt-2";
-const responseSchema = z.object({ success: z.literal(true), data: z.object({
-  name: z.string(), phone: z.string(), district: z.string(), address: z.string(),
-  farmName: z.string(), image: z.string().nullish(),
-}) });
 function safeImageUrl(value: string) {
   return /^https?:\/\//i.test(value) || (value.startsWith("/") && !value.startsWith("//"));
+}
+
+function httpsImageUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+  } catch {
+    return false;
+  }
 }
 
 const uploadResponseSchema = z.object({
@@ -41,8 +46,7 @@ function uploadErrorMessage(status: number, body: unknown): string {
 
 export function Profile() {
   const id = useId();
-  const { profile, refreshProfile } = useDashboard();
-  const { refetch } = useSession();
+  const { profile, updateProfile } = useDashboard();
   const lock = useRef(false);
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone);
@@ -86,11 +90,13 @@ export function Profile() {
     if (!PHOTO_TYPES.includes(file.type)) {
       clearPhotoFile();
       setError("Choose a JPEG, PNG or WebP photo.");
+      toast.error("Choose a JPEG, PNG or WebP photo.");
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
       clearPhotoFile();
       setError("Photos must be 5 MB or smaller.");
+      toast.error("Photos must be 5 MB or smaller.");
       return;
     }
     if (previewRef.current) URL.revokeObjectURL(previewRef.current);
@@ -106,17 +112,25 @@ export function Profile() {
     const phoneValue = phone.trim();
     const addressValue = address.trim();
     const farmValue = farmName.trim();
-    if (!nameValue || nameValue.length > 100
+    if (!photoFile && trimmedImage && trimmedImage !== (profile.image ?? "")
+      && (!httpsImageUrl(trimmedImage) || trimmedImage.length > 500)) {
+      const message = "Enter a valid HTTPS photo URL, up to 500 characters, without credentials.";
+      setError(message);
+      toast.error(message);
+      return;
+    }
+    if (!nameValue || nameValue.length > 120
       || (phoneValue && !/^(?:\+?88)?01[3-9]\d{8}$/.test(phoneValue))
       || (district && !BANGLADESH_DISTRICTS.includes(district as typeof BANGLADESH_DISTRICTS[number]))
       || addressValue.length > 300
-      || (!photoFile && trimmedImage && (!safeImageUrl(trimmedImage) || trimmedImage.length > 500))
       || (profile.role === "operator" && farmValue.length > 120)) {
       setError("Check your name, phone, district, address, photo link and farm name.");
+      toast.error("Check your name, phone, district, address, photo link and farm name.");
       return;
     }
     lock.current = true;
     setError("");
+    setStage(photoFile ? "uploading" : "saving");
     try {
       const token = await getAccessToken();
       // A chosen file uploads first; its URL then replaces any photo link.
@@ -144,9 +158,10 @@ export function Profile() {
       if (imageUrl) body.image = imageUrl;
       if (profile.role === "operator" && farmValue) body.farmName = farmValue;
       const response = await fetch(new URL("/api/users/me", base), { method: "PATCH", headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body), cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000) });
-      if (!response.ok) throw new Error(response.status === 401 ? "Your session expired. Log in again and retry." : response.status === 400 ? "Some profile details were rejected. Check the fields and retry." : "Unable to update your profile. Please try again.");
-      const result = responseSchema.safeParse(await response.json());
-      if (!result.success) throw new Error("The profile was updated, but the response could not be read. Refresh your profile.");
+      const responseBody: unknown = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(harvestResponseMessage(responseBody) || (response.status === 401 ? "Your session expired. Log in again and retry." : response.status === 400 ? "Some profile details were rejected. Check the fields and retry." : "Unable to update your profile. Please try again."));
+      const result = profileResponseSchema.safeParse(responseBody);
+      if (!result.success || result.data.data.id !== profile.id) throw new Error("The profile was updated, but the response could not be read. Refresh your profile.");
       setName(result.data.data.name);
       setPhone(result.data.data.phone);
       setDistrict(result.data.data.district);
@@ -156,13 +171,14 @@ export function Profile() {
       setFailedImageSrc(null);
       // The saved URL now lives in the profile; drop the pending file.
       clearPhotoFile();
-      // Refresh both the dashboard profile and the BetterAuth session so the
-      // header, greeting and account menus reflect the saved details.
-      refreshProfile();
-      void refetch().catch(() => {});
+      // Apply only the confirmed API response without unmounting the dashboard.
+      updateProfile(result.data.data);
+      updateSessionProfile(result.data.data);
       toast.success("Profile updated successfully.");
     } catch (reason) {
-      setError(reason instanceof Error && reason.message ? reason.message : "Unable to connect to the profile service. Please try again.");
+      const message = reason instanceof Error && reason.message ? reason.message : "Unable to connect to the profile service. Please try again.";
+      setError(message);
+      toast.error(message);
     } finally {
       lock.current = false;
       setStage("idle");
@@ -172,7 +188,7 @@ export function Profile() {
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-6 rounded-2xl border bg-card p-5 text-card-foreground sm:p-6">
       <div><h1 id={`${id}-title`}>Profile</h1><p className="mt-2 text-sm text-muted-foreground">Review and update your account details.</p></div>
-      <form onSubmit={submit} aria-busy={loading} className="grid gap-5 sm:grid-cols-2">
+      <form onSubmit={submit} noValidate aria-busy={loading} className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
           <span aria-hidden="true" className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-primary ring-2 ring-primary/15">
             {showPreview
@@ -190,7 +206,7 @@ export function Profile() {
               <label htmlFor={`${id}-image`} className="text-sm font-medium">Photo</label>
               <input id={`${id}-image`} type="url" value={image} maxLength={500} disabled={loading} placeholder="https://example.com/photo.jpg"
                 aria-describedby={`${id}-image-hint`} onChange={(event) => { setImage(event.target.value); setFailedImageSrc(null); }} className={control} />
-              <p id={`${id}-image-hint`} className="mt-1 text-sm text-muted-foreground">Set your photo with an image link (URL). Clearing the field keeps your current photo.</p>
+              <p id={`${id}-image-hint`} className="mt-1 text-sm text-muted-foreground">Use an HTTPS image URL. Clearing the field keeps your current photo.</p>
             </div>
             <div>
               <label htmlFor={`${id}-photo-file`} className="text-sm font-medium">Upload photo</label>
@@ -201,12 +217,13 @@ export function Profile() {
             </div>
           </div>
         </div>
-        <div><label className="text-sm font-medium" htmlFor={`${id}-name`}>Name</label><input id={`${id}-name`} value={name} maxLength={100} required disabled={loading} onChange={(e) => setName(e.target.value)} className={control} /></div>
+        <div><label className="text-sm font-medium" htmlFor={`${id}-name`}>Name</label><input id={`${id}-name`} value={name} maxLength={120} required disabled={loading} onChange={(e) => setName(e.target.value)} className={control} /></div>
         <div><label className="text-sm font-medium" htmlFor={`${id}-email`}>Email</label><input id={`${id}-email`} value={profile.email} readOnly aria-readonly="true" className={control} /></div>
         <div><label className="text-sm font-medium" htmlFor={`${id}-phone`}>Phone</label><input id={`${id}-phone`} value={phone} autoComplete="tel" aria-describedby={`${id}-phone-hint`} disabled={loading} onChange={(e) => setPhone(e.target.value)} className={control} /><p id={`${id}-phone-hint`} className="mt-1 text-sm text-muted-foreground">Leave blank if you do not have a phone number.</p></div>
         <div><label className="text-sm font-medium" htmlFor={`${id}-district`}>District</label><select id={`${id}-district`} value={district} autoComplete="address-level2" disabled={loading} onChange={(e) => setDistrict(e.target.value)} className={control}><option value="">Choose a district</option>{BANGLADESH_DISTRICTS.map((value) => <option key={value} value={value}>{value}</option>)}</select></div>
         <div className="sm:col-span-2"><label className="text-sm font-medium" htmlFor={`${id}-address`}>Address</label><textarea id={`${id}-address`} value={address} maxLength={300} autoComplete="street-address" rows={3} disabled={loading} onChange={(e) => setAddress(e.target.value)} className={control} /></div>
-        {profile.role === "operator" && <><div><label className="text-sm font-medium" htmlFor={`${id}-farm`}>Farm name</label><input id={`${id}-farm`} value={farmName} maxLength={120} disabled={loading} onChange={(e) => setFarmName(e.target.value)} className={control} /></div><div><span className="block text-sm font-medium">Verification status</span><p className="mt-2 min-h-11 rounded-xl border border-primary/10 bg-secondary/60 px-3 py-2">{profile.isVerified ? "Verified" : "Not verified"}</p></div></>}
+        {profile.role === "operator" && <div><label className="text-sm font-medium" htmlFor={`${id}-farm`}>Farm name</label><input id={`${id}-farm`} value={farmName} maxLength={120} disabled={loading} onChange={(e) => setFarmName(e.target.value)} className={control} /></div>}
+        <div><span className="block text-sm font-medium">Verification status</span><p className="mt-2 min-h-11 rounded-xl border border-primary/10 bg-secondary/60 px-3 py-2">{profile.isVerified ? "Verified" : "Not verified"}</p></div>
         <div><span className="block text-sm font-medium">Role</span><p className="mt-2 min-h-11 rounded-xl border border-primary/10 bg-secondary/60 px-3 py-2 capitalize">{profile.role}</p></div>
         {error && <p role="alert" className="sm:col-span-2 rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-destructive">{error}</p>}
         <div className="sm:col-span-2"><Button type="submit" disabled={loading} className="min-h-11">{stage === "uploading" ? "Uploading photo…" : stage === "saving" ? "Saving profile…" : "Save changes"}</Button></div>

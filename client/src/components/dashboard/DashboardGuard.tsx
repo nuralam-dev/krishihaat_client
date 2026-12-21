@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { AccessTokenError, getAccessToken, signOut, useSession } from "@/lib/auth-client";
 import { dashboardNavigation } from "./navigation";
 
-const profileResponseSchema = z.object({
+export const profileResponseSchema = z.object({
   success: z.literal(true),
   data: z.object({
     id: z.string().min(1),
@@ -34,6 +34,7 @@ type DashboardContextValue = {
   loggingOut: boolean;
   logoutError: string;
   refreshProfile: () => void;
+  updateProfile: (profile: DashboardProfile) => void;
 };
 const DashboardContext = createContext<DashboardContextValue | null>(null);
 
@@ -68,6 +69,12 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   const logoutLock = useRef(false);
   const key = JSON.stringify([userId, sessionId, pathname, attempt]);
   const refreshProfile = () => setAttempt((previous) => previous + 1);
+  const updateProfile = (saved: DashboardProfile) => {
+    if (saved.id !== userId) return;
+    setState((previous) => previous?.key === key && previous.status === "ready"
+      ? { ...previous, profile: saved }
+      : previous);
+  };
   const returnPath = pathname === "/dashboard" || pathname.startsWith("/dashboard/")
     ? `${pathname}${searchParams.size ? `?${searchParams.toString()}` : ""}`
     : "/dashboard";
@@ -201,7 +208,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   const allowed = (profile.role === "user" && (pathname === "/dashboard/user/orders" || pathname === "/dashboard/user/payments" || pathname === "/dashboard/buyer")) || pathname === "/dashboard" || pathname === "/dashboard/profile" || (profile.role === "operator" && pathname === "/dashboard/operator/my-harvests") || pathname === overviewHref || pathname.startsWith(`${overviewHref}/`);
 
   return (
-    <DashboardContext.Provider value={{ profile, logout, loggingOut, logoutError, refreshProfile }}>
+    <DashboardContext.Provider value={{ profile, logout, loggingOut, logoutError, refreshProfile, updateProfile }}>
       {allowed ? children : (
         <main className="container flex min-h-dvh items-center justify-center py-12">
           <section aria-labelledby="dashboard-forbidden" className="w-full max-w-lg space-y-5 rounded-2xl border bg-card p-6 text-card-foreground">
