@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { authLinks } from "@/components/shared/navigation";
 import { signIn } from "@/lib/auth-client";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 const controlClassName = "form-control mt-2";
 
@@ -85,6 +86,12 @@ export function LoginForm({ returnTo }: { returnTo?: string }) {
 
   return (
     <form method="post" noValidate onSubmit={handleSubmit} aria-label="Email and password login" aria-busy={pending} className="space-y-5">
+      <GoogleSignInButton returnPath={destination} disabled={pending} />
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        <span>or</span>
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      </div>
       <div>
         <label htmlFor={`${id}-email`} className="text-sm font-medium">Email address</label>
         <input

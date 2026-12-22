@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { BANGLADESH_DISTRICTS } from "@/constants/batch-filters";
 import { signUp } from "@/lib/auth-client";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 const controlClassName = "form-control mt-2";
 type Role = "user" | "operator";
@@ -130,6 +131,15 @@ export function RegisterForm({ initialRole = "user", returnTo }: { initialRole?:
 
   return (
     <form method="post" noValidate onSubmit={handleSubmit} aria-label="Create an account" aria-busy={pending} className="space-y-5">
+      <GoogleSignInButton returnPath={destination} disabled={pending} />
+      {role === "operator" && (
+        <p className="text-xs text-muted-foreground">Google sign-up creates a buyer account. Use the form below to register as an operator.</p>
+      )}
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        <span>or</span>
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      </div>
       {textField("name", "Name", "text", "name", 100)}
       {textField("email", "Email address", "email", "email", 254)}
       {(["password", "confirmPassword"] as const).map((field) => (
