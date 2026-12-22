@@ -45,7 +45,9 @@ function BuyerOrders() {
   const checkout = usePaymentCheckout();
   function paymentAction(order: BuyerOrder) {
     if (order.status !== "pending" || order.paymentStatus !== "unpaid") return null;
-    return <Button type="button" className="min-h-11" disabled={checkout.busy || (checkout.state?.orderId === order._id && checkout.state.uncertain)} onClick={() => { void checkout.start(order._id); }}>
+    // A finished attempt never disables the retry: the server reuses the
+    // checkout session it already holds and only rejects while one is active.
+    return <Button type="button" className="min-h-11" disabled={checkout.busy} onClick={() => { void checkout.start(order._id); }}>
       {checkout.busy && checkout.state?.orderId === order._id ? "Opening secure checkout…" : "Pay with Stripe"}
       <span className="sr-only"> for {order.batchTitle}</span>
     </Button>;

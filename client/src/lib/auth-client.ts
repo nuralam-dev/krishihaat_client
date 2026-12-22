@@ -18,6 +18,11 @@ if (!["http:", "https:"].includes(apiOrigin.protocol) || apiOrigin.username || a
 export const authClient = createAuthClient({
   baseURL: apiOrigin.origin,
   basePath: "/api/auth",
+  // DashboardGuard owns profile revalidation (TTL-gated, quiet); avoid a
+  // get-session round trip every time the window regains focus.
+  sessionOptions: {
+    refetchOnWindowFocus: false,
+  },
   fetchOptions: {
     credentials: "include",
   },

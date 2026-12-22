@@ -27,12 +27,15 @@ const responseSchema = z.object({
   data: z.object({ orderId: z.string().min(1), sessionId: z.string().regex(/^cs_[a-zA-Z0-9_]+$/), checkoutUrl: z.string().min(1) }),
 });
 
-// Keep locks across component remounts and the desktop/mobile renderings.
-// An uncertain outcome must never cause another automatic initiation.
-const attempts = new Set<string>();
+// Only an in-flight initiation is locked: a double click or a remount must
+// not fire two parallel requests for one order. The lock is released as soon
+// as the attempt settles, because idempotency lives on the server — it hands
+// back the live session it already holds and rejects only while a checkout is
+// genuinely still active — so an explicit retry must never be blocked here.
+const inFlight = new Set<string>();
 export async function initiatePayment(orderId: string, getToken: () => Promise<string>): Promise<string> {
-  if (attempts.has(orderId)) throw new PaymentInitiationError("Checkout has already been requested for this order. Review My Orders before trying again.", true);
-  attempts.add(orderId);
+  if (inFlight.has(orderId)) throw new PaymentInitiationError("A checkout for this order is already starting. One moment, then try again.");
+  inFlight.add(orderId);
   let sent = false;
   try {
     const url = harvestApiUrl("/api/payments/stripe/checkout");
@@ -50,7 +53,7 @@ export async function initiatePayment(orderId: string, getToken: () => Promise<s
       401: "Your access token was rejected. Log in again before starting checkout from My Orders.",
       403: "Checkout is available only to the buyer who owns this order.",
       404: "This order could not be found. Refresh My Orders before continuing.",
-      409: "Checkout conflicts with the current order or payment state. Review My Orders before continuing.",
+      409: "Checkout conflicts with the current order or payment state. Refresh My Orders, then press Pay with Stripe again.",
       503: "Stripe checkout is temporarily unavailable. Your order is saved. Review My Orders before trying again later.",
     };
     if (response.status !== 201) {
@@ -62,9 +65,10 @@ export async function initiatePayment(orderId: string, getToken: () => Promise<s
     return validateStripeCheckoutUrl(result.data.data.checkoutUrl);
   } catch (reason) {
     const error = reason instanceof PaymentInitiationError ? reason : new PaymentInitiationError(sent
-      ? "Checkout could not be confirmed or its redirect could not be validated. Your order is saved. Review My Orders before trying again; this request will not retry automatically."
-      : "Checkout could not start. Your order is saved. Please try from My Orders.", sent);
-    if (!error.uncertain) attempts.delete(orderId);
+      ? "Checkout could not be confirmed or its redirect could not be validated. Your order is saved. Press Pay with Stripe in My Orders to try again."
+      : "Checkout could not start. Your order is saved. Press Pay with Stripe to try again.", sent);
     throw error;
+  } finally {
+    inFlight.delete(orderId);
   }
 }

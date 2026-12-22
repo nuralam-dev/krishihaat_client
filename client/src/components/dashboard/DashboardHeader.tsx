@@ -55,7 +55,7 @@ export function DashboardHeader({ collapsed, onToggleSidebar, onOpenMobile, mobi
           {crumbs.map((crumb, index) => <li key={crumb.label} className={index === crumbs.length - 1 ? "min-w-0 truncate font-medium text-foreground" : "shrink-0"}>
             {index > 0 && <ChevronRight className="mr-1.5 inline size-3 align-middle text-border" aria-hidden="true" />}
             {crumb.href
-              ? <Link href={crumb.href} prefetch={false} className="hover:text-primary motion-safe:transition-colors">{crumb.label}</Link>
+              ? <Link href={crumb.href} className="hover:text-primary motion-safe:transition-colors">{crumb.label}</Link>
               : crumb.label}
           </li>)}
         </ol>

@@ -206,6 +206,13 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
         </dl>
         <p className="text-sm text-muted-foreground">Your pre-order is saved. Payment will be verified by the server after checkout.</p>
         <CheckoutFeedback state={checkout.state} />
+        {/* Checkout init can fail after the order is stored: keep a direct way
+            back into payment so the saved order is never left unpaid-only. */}
+        {!checkout.busy && (
+          <button type="button" onClick={() => { void checkout.start(order._id); }} className="min-h-11 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary">
+            Pay with Stripe
+          </button>
+        )}
         <Link href="/dashboard/user/orders" prefetch={false} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">My Orders</Link>
       </section>
     );
