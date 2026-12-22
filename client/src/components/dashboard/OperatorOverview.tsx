@@ -48,16 +48,16 @@ function QuickActions({ verified }: { verified: boolean }) {
     <nav aria-label="Operator quick actions" className="rounded-2xl border bg-card p-4 text-card-foreground sm:p-5">
       <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Quick actions</h2>
       <div className="mt-3 flex flex-wrap gap-2.5">
-        {verified && <Link href="/dashboard/operator/add-harvest" prefetch={false} className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>
+        {verified && <Link href="/dashboard/operator/add-harvest" className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>
           <Plus className="size-4" aria-hidden="true" /> Add harvest
         </Link>}
-        <Link href="/dashboard/operator/my-harvests" prefetch={false} className={outline}>
+        <Link href="/dashboard/operator/my-harvests" className={outline}>
           <Leaf className="size-4" aria-hidden="true" /> My harvests
         </Link>
-        <Link href="/dashboard/operator/orders" prefetch={false} className={outline}>
+        <Link href="/dashboard/operator/orders" className={outline}>
           <Package className="size-4" aria-hidden="true" /> Manage orders
         </Link>
-        <Link href="/dashboard/operator/payments" prefetch={false} className={outline}>
+        <Link href="/dashboard/operator/payments" className={outline}>
           <Receipt className="size-4" aria-hidden="true" /> Payment history
         </Link>
       </div>
@@ -156,7 +156,7 @@ function OverviewResults({ verified }: { verified: boolean }) {
         title="No activity yet"
         description="Your dashboard will update as soon as harvests, orders or payments are recorded."
         action={verified
-          ? <Link href="/dashboard/operator/add-harvest" prefetch={false} className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>
+          ? <Link href="/dashboard/operator/add-harvest" className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>
               <Plus className="size-4" aria-hidden="true" /> Add your first harvest
             </Link>
           : <p className="text-sm text-muted-foreground">Complete admin verification to publish your first harvest.</p>}
@@ -190,7 +190,7 @@ function RecentOrders({ orders }: { orders: OperatorDashboardData["recentOrders"
           <h2 id="recent-orders-title" className="text-base font-semibold tracking-tight sm:text-lg">Recent orders</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Your five most recent orders</p>
         </div>
-        <Link href="/dashboard/operator/orders" prefetch={false}
+        <Link href="/dashboard/operator/orders"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-primary motion-safe:transition-colors hover:bg-secondary">
           View all orders <ArrowRight className="size-4" aria-hidden="true" />
         </Link>

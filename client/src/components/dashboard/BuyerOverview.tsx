@@ -49,13 +49,13 @@ function QuickActions() {
         <Link href="/harvest-batches" prefetch={false} className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>
           <Sprout className="size-4" aria-hidden="true" /> Browse harvests
         </Link>
-        <Link href="/dashboard/user/orders" prefetch={false} className={outline}>
+        <Link href="/dashboard/user/orders" className={outline}>
           <ClipboardList className="size-4" aria-hidden="true" /> My orders
         </Link>
-        <Link href="/dashboard/user/payments" prefetch={false} className={outline}>
+        <Link href="/dashboard/user/payments" className={outline}>
           <WalletCards className="size-4" aria-hidden="true" /> Payment history
         </Link>
-        <Link href="/dashboard/profile" prefetch={false} className={outline}>
+        <Link href="/dashboard/profile" className={outline}>
           <UserRound className="size-4" aria-hidden="true" /> Profile
         </Link>
       </div>
@@ -176,7 +176,7 @@ function RecentOrders({ orders }: { orders: BuyerOverviewData["recentOrders"] })
           <h2 id="recent-orders-title" className="text-base font-semibold tracking-tight sm:text-lg">Recent orders</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Your five most recent orders</p>
         </div>
-        <Link href="/dashboard/user/orders" prefetch={false}
+        <Link href="/dashboard/user/orders"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-primary motion-safe:transition-colors hover:bg-secondary">
           View all orders <ArrowRight className="size-4" aria-hidden="true" />
         </Link>

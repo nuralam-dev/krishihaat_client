@@ -118,7 +118,7 @@ function AccountMenu({ name, initials, image, pathname, closeMenu, onLogout, isL
       <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-open/account:rotate-180 motion-safe:transition-transform" />
     </summary>
     <div className="mt-2 space-y-1 rounded-xl border border-border/70 bg-card p-1.5 text-card-foreground lg:absolute lg:right-0 lg:z-50 lg:min-w-52 lg:shadow-sm">
-      <Link href="/dashboard" prefetch={false} aria-current={pathname === "/dashboard" || pathname.startsWith("/dashboard/") ? "page" : undefined}
+      <Link href="/dashboard" aria-current={pathname === "/dashboard" || pathname.startsWith("/dashboard/") ? "page" : undefined}
         onClick={() => { if (detailsRef.current) detailsRef.current.open = false; closeMenu(); }}
         className="flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-secondary hover:text-primary motion-safe:transition-colors">
         <LayoutDashboard className="size-4" aria-hidden="true" />Dashboard

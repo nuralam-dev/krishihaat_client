@@ -42,7 +42,7 @@ function QuickNav() {
       <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Management</h2>
       <div className="mt-3 flex flex-wrap gap-2.5">
         {links.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} prefetch={false} className={outline}>
+          <Link key={href} href={href} className={outline}>
             <Icon className="size-4" aria-hidden="true" /> {label}
           </Link>
         ))}
@@ -142,7 +142,7 @@ function StatsResults() {
         icon={UsersRound}
         title="No platform data yet"
         description="Registered users, operators and harvest batches will appear here as the platform grows."
-        action={<Link href="/dashboard/admin/crops" prefetch={false} className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>
+        action={<Link href="/dashboard/admin/crops" className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>
           <Leaf className="size-4" aria-hidden="true" /> Manage crops
         </Link>}
       />}
@@ -162,7 +162,7 @@ function StatsResults() {
               <dd className="mt-2">
                 <Link
                   href="/dashboard/admin/users?role=operator"
-                  prefetch={false}
+                 
                   className="inline-flex items-center gap-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
                 >
                   Review operators <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -182,7 +182,7 @@ function StatsResults() {
             <h2 id="admin-recent-title" className="text-base font-semibold tracking-tight sm:text-lg">Jump to management</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">Users, crops, batches and transactions</p>
           </div>
-          <Link href="/dashboard/admin/users" prefetch={false}
+          <Link href="/dashboard/admin/users"
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-primary motion-safe:transition-colors hover:bg-secondary">
             Manage users <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -194,7 +194,7 @@ function StatsResults() {
             { href: "/dashboard/admin/transactions", label: "Transactions", description: "Track payments and total valid revenue.", icon: Receipt },
           ].map(({ href, label, description, icon: Icon }) => (
             <li key={href}>
-              <Link href={href} prefetch={false} className="flex min-w-0 items-start gap-3 rounded-xl border border-transparent bg-background/60 p-4 motion-safe:transition-colors hover:border-primary/30 hover:bg-secondary/50">
+              <Link href={href} className="flex min-w-0 items-start gap-3 rounded-xl border border-transparent bg-background/60 p-4 motion-safe:transition-colors hover:border-primary/30 hover:bg-secondary/50">
                 <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="size-[18px]" strokeWidth={1.75} />
                 </span>

@@ -35,7 +35,7 @@ function Loading() {
 export function BatchOrders({ batchId }: { batchId: string }) {
   const { profile } = useDashboard();
   return <section aria-labelledby="batch-orders-title" className="min-w-0 space-y-5">
-    <Link href="/dashboard/operator/my-harvests" prefetch={false} className={buttonVariants({ variant: "outline", className: "min-h-11 gap-2" })}>
+    <Link href="/dashboard/operator/my-harvests" className={buttonVariants({ variant: "outline", className: "min-h-11 gap-2" })}>
       <ArrowLeft className="size-4" aria-hidden="true" />Back to My Harvests
     </Link>
     <header><h1 id="batch-orders-title">Batch orders</h1><p className="mt-2 break-all text-sm text-muted-foreground">Orders for batch {batchId}</p></header>

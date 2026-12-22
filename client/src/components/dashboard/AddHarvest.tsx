@@ -227,7 +227,7 @@ export function HarvestForm({ batch, onReload }: { batch?: OwnedHarvest; onReloa
       </p>}
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" className="min-h-11" disabled={blocked || loading || Boolean(cropError) || !cropAvailable}>{pending ? (editing ? "Saving harvest…" : "Creating harvest…") : success ? (editing ? "Harvest updated" : "Harvest created") : editing ? "Save changes" : "Create harvest"}</Button>
-        <Link href="/dashboard/operator/my-harvests" prefetch={false} className={editing ? buttonVariants({ variant: "outline", className: "min-h-11" }) : "inline-flex min-h-11 items-center text-primary underline"}>{editing ? "Cancel" : "My harvests"}</Link>
+        <Link href="/dashboard/operator/my-harvests" className={editing ? buttonVariants({ variant: "outline", className: "min-h-11" }) : "inline-flex min-h-11 items-center text-primary underline"}>{editing ? "Cancel" : "My harvests"}</Link>
       </div>
     </form>
   </section>;

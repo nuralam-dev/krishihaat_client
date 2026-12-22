@@ -213,7 +213,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
             Pay with Stripe
           </button>
         )}
-        <Link href="/dashboard/user/orders" prefetch={false} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">My Orders</Link>
+        <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">My Orders</Link>
       </section>
     );
   }
@@ -305,7 +305,7 @@ export function PreOrderForm({ batch, referenceTime }: { batch: BatchDetails; re
       </div>
       {submitError && <p role="alert" className="rounded-xl border border-destructive/15 bg-destructive/5 p-3 text-sm text-destructive">{submitError}</p>}
       {needsRefresh && <a href={returnPath} className="inline-flex min-h-11 items-center text-primary underline">Reload batch availability</a>}
-      {outcomeUnknown && <Link href="/dashboard/user/orders" prefetch={false} className="inline-flex min-h-11 items-center text-primary underline">Check your orders in Dashboard</Link>}
+      {outcomeUnknown && <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center text-primary underline">Check your orders in Dashboard</Link>}
       <button type="submit" disabled={blocked || !buyer} className="min-h-11 w-full rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">{pending ? "Placing pre-order…" : "Pre-order & Pay with Stripe"}</button>
       {!sessionPending && !sessionError && (!session?.user || needsLogin) && (
         <Link href={loginHref} prefetch={false} className="flex min-h-11 items-center justify-center rounded-full border border-primary/25 px-4 text-center text-sm font-medium text-primary hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">

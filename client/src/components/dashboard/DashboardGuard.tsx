@@ -179,20 +179,22 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   const { data: session, isPending, error: sessionError, refetch } = useSession();
   const userId = session?.user.id;
   const sessionId = session?.session.id;
-  const [attempt, setAttempt] = useState(0);
+  // Revalidation ticks do not change `key`: a refresh (manual or on focus)
+  // must never invalidate the profile that is already on screen.
+  const [refreshTick, setRefreshTick] = useState(0);
   const [state, setState] = useState<ProfileState | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const logoutLock = useRef(false);
   // The profile key deliberately excludes the pathname: switching dashboard
   // sub-routes must not invalidate an already verified profile.
-  const key = JSON.stringify([userId, sessionId, attempt]);
+  const key = JSON.stringify([userId, sessionId]);
   // Set when the user explicitly asks for a fresh profile (ignores cache freshness).
-  const forcedAttempt = useRef(-1);
+  const forcedTick = useRef(-1);
   const cached = readCachedProfile(userId);
   const refreshProfile = () => {
-    forcedAttempt.current = attempt + 1;
-    setAttempt((previous) => previous + 1);
+    forcedTick.current = refreshTick + 1;
+    setRefreshTick((previous) => previous + 1);
   };
   const updateProfile = (saved: DashboardProfile) => {
     if (saved.id !== userId || !userId) return;
@@ -229,7 +231,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId || isPending || sessionError || loggingOut) return;
     const cachedNow = readCachedProfile(userId);
-    if (cachedNow?.fresh && forcedAttempt.current !== attempt) return;
+    if (cachedNow?.fresh && forcedTick.current !== refreshTick) return;
     const controller = new AbortController();
 
     async function verifyProfile() {
@@ -286,7 +288,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
 
     void verifyProfile();
     return () => controller.abort();
-  }, [userId, sessionId, attempt, key, isPending, sessionError, loggingOut]);
+  }, [userId, sessionId, refreshTick, key, isPending, sessionError, loggingOut]);
 
   useEffect(() => {
     if (!userId) return;
@@ -294,7 +296,7 @@ export function DashboardGuard({ children }: { children: ReactNode }) {
     // profile renders immediately and refreshes quietly in the background.
     const onFocus = () => {
       if (readCachedProfile(userId)?.fresh) return;
-      setAttempt((previous) => previous + 1);
+      setRefreshTick((previous) => previous + 1);
     };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);

@@ -176,7 +176,7 @@ export function MyHarvests() {
       {data.length === 0 ? (
         <EmptyState icon={Sprout} title="No harvest batches yet" description="Publish a harvest so buyers can discover and order from it."
           action={canManageHarvests
-            ? <Link href="/dashboard/operator/add-harvest" prefetch={false} className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>Add harvest</Link>
+            ? <Link href="/dashboard/operator/add-harvest" className={buttonVariants({ className: "min-h-11 gap-2 px-4" })}>Add harvest</Link>
             : <p className="text-sm text-muted-foreground">Only verified operators can add harvests.</p>} />
       ) : (
         <>
@@ -197,8 +197,8 @@ export function MyHarvests() {
                     <td className="whitespace-nowrap px-4 py-3 tabular-nums">{money.format(batch.pricePerKg)}</td>
                     <td className="px-4 py-3"><StatusBadge value={batch.status} /></td>
                     <td className="px-4 py-3"><div className="flex flex-wrap items-center gap-2">
-                      <Link href={`/dashboard/operator/my-harvests/${encodeURIComponent(batch._id)}/orders`} prefetch={false} aria-label={`View orders for ${batch.title}`} className={buttonVariants({ variant: "outline", className: "min-h-11 px-3" })}>View Orders</Link>
-                      {canManageHarvests && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} prefetch={false} aria-label={`Edit ${batch.title}`} className={buttonVariants({ variant: "outline", className: "min-h-11 gap-1.5 px-3" })}><Pencil className="size-4" aria-hidden="true" />Edit</Link>}
+                      <Link href={`/dashboard/operator/my-harvests/${encodeURIComponent(batch._id)}/orders`} aria-label={`View orders for ${batch.title}`} className={buttonVariants({ variant: "outline", className: "min-h-11 px-3" })}>View Orders</Link>
+                      {canManageHarvests && batch.status === "open" && <Link href={`/dashboard/operator/edit-harvest/${encodeURIComponent(batch._id)}`} aria-label={`Edit ${batch.title}`} className={buttonVariants({ variant: "outline", className: "min-h-11 gap-1.5 px-3" })}><Pencil className="size-4" aria-hidden="true" />Edit</Link>}
                       {canManageHarvests && <HarvestStatusAction key={`${batch._id}-${batch.status}`} batch={batch} pending={busy} onChange={(nextStatus) => {
                         if (mutationLock.current) return;
                         setStatusError("");

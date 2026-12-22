@@ -40,7 +40,7 @@ export function CheckoutFeedback({ state }: { state: CheckoutState | null }) {
     {state.phase === "error" && <>
       <p className="break-all text-xs text-muted-foreground">Saved order: {state.orderId}</p>
       {state.uncertain && <p className="text-xs text-muted-foreground">Your order is saved and unchanged — pressing Pay with Stripe again is safe.</p>}
-      <Link href="/dashboard/user/orders" prefetch={false} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">View My Orders</Link>
+      <Link href="/dashboard/user/orders" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">View My Orders</Link>
     </>}
   </div>;
 }
