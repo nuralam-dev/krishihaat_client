@@ -37,6 +37,41 @@ export async function deleteHarvest(batchId: string, token: string): Promise<str
   return message || "Harvest deleted successfully.";
 }
 
+/** Minimal owned-harvest snapshot behind the delivery status control. */
+export type OwnedHarvestStatus = { title: string; status: string };
+
+export async function getOwnedHarvest(batchId: string, token: string, signal: AbortSignal): Promise<OwnedHarvestStatus> {
+  signal.throwIfAborted();
+  const url = harvestApiUrl(`/api/batches/my-batches/${encodeURIComponent(batchId)}`);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "GET",
+      headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
+      cache: "no-store", redirect: "error", signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+    });
+  } catch {
+    throw new Error("Unable to load this harvest's delivery status. Please retry.");
+  }
+  const body: unknown = await response.json().catch(() => null);
+  const message = harvestResponseMessage(body);
+  if (!response.ok) {
+    throw new Error(message || (response.status === 401 ? "Your session expired. Log in again."
+      : response.status === 403 ? "You do not have permission to view this harvest."
+      : response.status === 404 ? "This harvest could not be found or is unavailable to your account."
+      : "Unable to load this harvest's delivery status. Please retry."));
+  }
+  const data = body && typeof body === "object" && "data" in body ? (body as { data: unknown }).data : null;
+  if (!harvestResponseSucceeded(body) || !data || typeof data !== "object") {
+    throw new Error("The harvest service returned an invalid response. Please retry.");
+  }
+  const { title, status } = data as { title?: unknown; status?: unknown };
+  if (typeof title !== "string" || typeof status !== "string") {
+    throw new Error("The harvest service returned an invalid response. Please retry.");
+  }
+  return { title, status };
+}
+
 export async function updateHarvestStatus(batchId: string, nextStatus: BatchNextStatus, token: string): Promise<string> {
   const url = harvestApiUrl(`/api/batches/${encodeURIComponent(batchId)}/status`);
   let response: Response;

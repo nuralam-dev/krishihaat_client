@@ -1,13 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CircleAlert, ShoppingBasket } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, ShoppingBasket, Truck } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { getAccessToken } from "@/lib/auth-client";
 import { getBatchOrders, type BatchOrdersResult } from "@/lib/batch-orders";
+import { getOwnedHarvest, updateHarvestStatus } from "@/lib/harvest-api";
+import { getHarvestStatusTransitions } from "@/lib/harvest-status";
 import { operatorOrdersQuerySchema } from "@/lib/operator-orders";
+import type { BatchNextStatus, BatchStatus } from "@/types/batch";
 import { useDashboard } from "./DashboardGuard";
 import { DashboardPagination } from "./DashboardPagination";
 import { EmptyState } from "./EmptyState";
@@ -34,14 +38,134 @@ function Loading() {
 
 export function BatchOrders({ batchId }: { batchId: string }) {
   const { profile } = useDashboard();
+  // Bumped after a delivery status change so the order list re-fetches.
+  const [refreshTick, setRefreshTick] = useState(0);
   return <section aria-labelledby="batch-orders-title" className="min-w-0 space-y-5">
     <Link href="/dashboard/operator/my-harvests" className={buttonVariants({ variant: "outline", className: "min-h-11 gap-2" })}>
       <ArrowLeft className="size-4" aria-hidden="true" />Back to My Harvests
     </Link>
     <header><h1 id="batch-orders-title">Batch orders</h1><p className="mt-2 break-all text-sm text-muted-foreground">Orders for batch {batchId}</p></header>
     {profile.role === "operator"
-      ? <BatchOrderResults key={JSON.stringify([profile.id, batchId])} batchId={batchId} />
+      ? <>
+        <BatchDeliveryStatus batchId={batchId} onUpdated={() => setRefreshTick((value) => value + 1)} />
+        <BatchOrderResults key={JSON.stringify([profile.id, batchId, refreshTick])} batchId={batchId} />
+      </>
       : <p role="alert">This page is available to operator accounts only.</p>}
+  </section>;
+}
+
+/**
+ * Delivery status action for this harvest. The backend endpoint is
+ * batch-scoped (PATCH /api/batches/:id/status) and updates only the paid and
+ * confirmed orders of the operator's own batch; ownership and verification are
+ * re-checked there, this guard only mirrors them for the UI.
+ */
+function BatchDeliveryStatus({ batchId, onUpdated }: { batchId: string; onUpdated: () => void }) {
+  const { profile } = useDashboard();
+  const canManage = profile.role === "operator" && profile.isVerified;
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = JSON.stringify([batchId, attempt]);
+  const [state, setState] = useState<{ key: string; harvest?: { title: string; status: BatchStatus }; error?: string } | null>(null);
+  const current = state?.key === requestKey ? state : null;
+  const [nextStatus, setNextStatus] = useState<BatchNextStatus | null>(null);
+  const [updating, setUpdating] = useState(false);
+  const [dialogError, setDialogError] = useState("");
+  const [success, setSuccess] = useState("");
+  const lock = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const token = await getAccessToken();
+        const harvest = await getOwnedHarvest(batchId, token, controller.signal);
+        if (controller.signal.aborted) return;
+        setState({ key: requestKey, harvest });
+      } catch (reason) {
+        if (!controller.signal.aborted) setState({ key: requestKey, error: reason instanceof Error && reason.message ? reason.message : "Unable to load this harvest's delivery status." });
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [batchId, requestKey]);
+
+  const harvest = current?.harvest;
+  // Delivery transitions only; cancellation stays on My harvests.
+  const transitions = harvest ? getHarvestStatusTransitions(harvest.status).filter((value) => value !== "cancelled") : [];
+  const target = transitions[0];
+
+  async function confirmChange() {
+    if (!harvest || !target || lock.current) return;
+    if (!getHarvestStatusTransitions(harvest.status).includes(target)) {
+      setDialogError("This transition is not allowed. Close this dialog to refresh the delivery status.");
+      return;
+    }
+    lock.current = true;
+    setUpdating(true);
+    setDialogError("");
+    setSuccess("");
+    try {
+      const token = await getAccessToken();
+      const message = await updateHarvestStatus(batchId, target, token);
+      setSuccess(message);
+      setNextStatus(null);
+      setAttempt((value) => value + 1);
+      onUpdated();
+    } catch (reason) {
+      setDialogError(reason instanceof Error && reason.message ? reason.message : "Unable to update the delivery status. Please retry.");
+    } finally {
+      lock.current = false;
+      setUpdating(false);
+    }
+  }
+
+  return <section aria-labelledby="delivery-status-title" className="min-w-0 rounded-2xl border bg-card p-4 text-card-foreground sm:p-5">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 id="delivery-status-title" className="flex items-center gap-2 text-sm font-semibold"><Truck className="size-4 text-primary" aria-hidden="true" />Delivery status</h2>
+        <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">Buyer orders follow this harvest: mark it dispatched when the goods leave your farm and delivered once the buyer receives them. Only paid and confirmed orders are updated.</p>
+      </div>
+      {harvest
+        ? <StatusBadge value={harvest.status} />
+        : <span aria-hidden="true" className="block h-7 w-28 shrink-0 rounded-full bg-muted motion-safe:animate-pulse" />}
+    </div>
+    {current?.error
+      ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <p role="alert" className="min-w-0 break-words text-sm text-destructive">{current.error}</p>
+        <Button type="button" variant="outline" className="min-h-11 shrink-0" onClick={() => setAttempt((value) => value + 1)}>Retry</Button>
+      </div>
+      : harvest && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        {canManage
+          ? target
+            ? <div className="flex flex-wrap items-center gap-3">
+              <Button type="button" className="min-h-11" disabled={updating} onClick={() => { setDialogError(""); setNextStatus(target); }}>
+                {target === "delivered" ? "Mark as delivered" : "Mark as dispatched"}
+                <span className="sr-only"> for {harvest.title}</span>
+              </Button>
+              <p className="text-xs text-muted-foreground">Updates paid and confirmed orders for this harvest.</p>
+            </div>
+            : <p className="text-sm text-muted-foreground">This harvest is {harvest.status.replaceAll("_", " ")} — no further delivery updates are available.</p>
+          : <p className="text-sm text-muted-foreground">Only verified operators can update delivery status.</p>}
+      </div>}
+    {success && <p role="status" className="mt-4 flex items-start gap-2.5 rounded-lg border border-primary/15 bg-secondary/70 p-3 text-sm font-medium text-secondary-foreground">
+      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />{success}
+    </p>}
+    {nextStatus && harvest && <ConfirmationDialog
+      title={nextStatus === "delivered" ? "Mark as delivered?" : "Mark as dispatched?"}
+      description={<>Change “{harvest.title}” from {harvest.status} to {nextStatus}? Paid and confirmed orders for this harvest move to {nextStatus}.</>}
+      pending={updating} error={dialogError}
+      confirmLabel={nextStatus === "delivered" ? "Confirm delivery" : "Confirm dispatch"}
+      pendingLabel="Updating status…"
+      onConfirm={() => void confirmChange()}
+      onClose={() => {
+        if (lock.current) return;
+        setNextStatus(null);
+        if (dialogError) {
+          setDialogError("");
+          setAttempt((value) => value + 1);
+        }
+      }}
+    />}
   </section>;
 }
 
