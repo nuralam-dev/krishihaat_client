@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KrishiHaat — Farm-to-Home Harvest Batch Platform
 
-## Getting Started
+KrishiHaat is a full-stack farm-to-home platform built with Next.js, Express, BetterAuth, and MongoDB. It supports verified harvest batches, role-based dashboards (Buyer, Operator, Admin), cross-site Google OAuth, resilient Stripe Checkout retries, and server-proxied AI assistance.
 
-First, run the development server:
+## Live Deployments
+
+- **Client (Web App):** https://krishihaat-client-mu.vercel.app/
+- **Server (API):** https://krishihaat-server-rho.vercel.app/
+
+## Repositories
+
+- **Client Repository:** https://github.com/nuralam-dev/krishihaat_client
+- **Server Repository:** https://github.com/nuralam-dev/krishihaat_server
+
+## Demo Credentials
+
+> Replace the placeholders below with verified non-production test accounts before final submission.
+
+| Role              | Email                | Password              | Access Scope                                                |
+| ----------------- | -------------------- | --------------------- | ----------------------------------------------------------- |
+| Admin             | `admin@gmail.com`    | `Admin@gmail.com`     | Crop management, user verification, platform stats & charts |
+| Verified Operator | `operator@gmail.com` | `Ooperator@gmail.com` | Harvest batch creation, status updates, batch orders        |
+| Buyer             | `bayer@gmail.com`    | `Bayer@gmail.com`     | Pre-orders, Stripe Checkout & retry, payment history        |
+
+## Tech Stack
+
+- **Frontend:** Next.js, React, TypeScript, Tailwind CSS
+- **Backend:** Node.js, Express, TypeScript, BetterAuth
+- **Database:** MongoDB (Mongoose / Native Driver)
+- **Payments:** Stripe Checkout & Webhooks (test mode)
+- **AI Integration:** Server-proxied Gemini API
+- **Deployment:** Vercel (Client & Server)
+
+## Key Features
+
+- **Authentication & Sessions:** Email/password sign-in and Google OAuth via BetterAuth, configured with HTTPS cross-site cookies (`SameSite=None; Secure`), diagnostic logging (`feature-logs.ts`), and `returnTo` redirects.
+- **Role-Based Dashboards:** Dedicated workspaces for Buyer, Operator, and Admin with two-tier profile caching (`DashboardGuard`), skeleton loading states, route prefetching, and single-pass MongoDB aggregations.
+- **Resilient Stripe Checkout:** Per-attempt idempotency keys, stale lock detection (`lockIsStale`), atomic claim replacement, webhook reconciliation, and safe retry from `My Orders` and post-order confirmation.
+- **Harvest Catalog & Ordering:** Search, category/district filtering, URL-synced sorting, pagination, RBAC/ownership checks, and oversell protection.
+- **AI Assistance:** Server-proxied Gemini integration with loading and error handling.
+
+## Environment Variables
+
+### Client (`client/.env.local` / Vercel)
+
+| Variable              | Description          | Example                                    |
+| --------------------- | -------------------- | ------------------------------------------ |
+| `NEXT_PUBLIC_API_URL` | Backend API base URL | `https://krishihaat-server-rho.vercel.app` |
+
+### Server (`server/.env` / Vercel)
+
+| Variable                  | Description                                                         |
+| ------------------------- | ------------------------------------------------------------------- |
+| `MONGODB_URI`             | MongoDB connection string                                           |
+| `MONGODB_DB_NAME`         | Target database name                                                |
+| `CLIENT_URL`              | Allowed frontend origin (`https://krishihaat-client-mu.vercel.app`) |
+| `BETTER_AUTH_URL`         | Auth base URL (`https://krishihaat-server-rho.vercel.app`)          |
+| `BETTER_AUTH_SECRET`      | Session signing secret (32+ characters)                             |
+| `GOOGLE_CLIENT_ID`        | Google OAuth client ID (must be paired with secret)                 |
+| `GOOGLE_CLIENT_SECRET`    | Google OAuth client secret                                          |
+| `STRIPE_CHECKOUT_ENABLED` | Must be exact `true` or `false`                                     |
+| `STRIPE_SECRET_KEY`       | Stripe test secret key (`sk_test_...`)                              |
+| `STRIPE_WEBHOOK_SECRET`   | Stripe webhook signing secret (`whsec_...`)                         |
+| `GEMINI_API_KEY`          | Server-side Gemini API key                                          |
+| `GEMINI_MODEL`            | Gemini model identifier                                             |
+
+## Local Development
 
 ```bash
+# 1. Server
+cd server
+npm install
+npx tsc --noEmit
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
